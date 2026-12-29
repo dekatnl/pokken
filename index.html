@@ -1,0 +1,5101 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Lindeval" />
+    <meta name="theme-color" content="#172e36" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <title>Lindeval • 0.8</title>
+    <style>
+      :root {
+        --ink: #20363a;
+        --text: #233c40;
+        --paper: #fff7dc;
+        --button: #fffbea;
+        --gold: #ffd264;
+        --muted: #50706c;
+      }
+
+      * {
+        box-sizing: border-box;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #172e36;
+        color: var(--text);
+        font: bold 15px monospace;
+      }
+      strong {
+        font-size: 18px;
+      }
+      small {
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      /* Speelveld */
+      main {
+        --top: max(14px, env(safe-area-inset-top));
+        --bottom: max(20px, env(safe-area-inset-bottom));
+        position: relative;
+        width: min(100vw, 75dvh);
+        height: 100dvh;
+        margin: auto;
+        overflow: hidden;
+        background: #233c40;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        image-rendering: pixelated;
+      }
+      #game {
+        height: 100%;
+      }
+      #sky {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      /* Knoppen en balk boven in beeld */
+      button,
+      #label,
+      #talk {
+        padding: 10px;
+        font: inherit;
+        color: inherit;
+        background: #fff7d9;
+        border: 3px solid var(--ink);
+        border-radius: 7px;
+        box-shadow:
+          0 3px #162b3666,
+          inset 0 0 0 2px #dec994;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:active {
+        transform: translateY(2px);
+      }
+      header {
+        position: absolute;
+        top: var(--top);
+        left: 4%;
+        right: 4%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+      header button {
+        pointer-events: auto;
+      }
+      #label {
+        max-width: 45%;
+        padding: 9px 13px;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      #dev {
+        padding: 9px;
+        font-size: 13px;
+        background: #ffdb70;
+      }
+      #open {
+        opacity: 0.92;
+      }
+      #clock {
+        position: absolute;
+        left: 4%;
+        top: calc(var(--top) + 60px);
+        padding: 5px 8px;
+        font-size: 12px;
+        color: #fff4cc;
+        background: #172b3bce;
+        border-radius: 4px;
+        pointer-events: none;
+      }
+
+      /* Besturing */
+      .key {
+        position: absolute;
+        width: clamp(54px, 16vw, 75px);
+        aspect-ratio: 1;
+        font-size: 27px;
+        color: white;
+        border: 3px solid white;
+        border-radius: 50%;
+        box-shadow:
+          0 3px #25353b,
+          inset 0 0 0 3px #38173155;
+      }
+      .key:active,
+      .key.active {
+        opacity: 0.95 !important;
+        transform: translateY(2px);
+      }
+      #a {
+        right: 5%;
+        bottom: calc(var(--bottom) + 10%);
+        background: #9c344c;
+      }
+      #b {
+        right: 23%;
+        bottom: calc(var(--bottom) + 3%);
+        background: #263c52;
+      }
+      #pad {
+        position: absolute;
+        display: grid;
+        grid-template: repeat(3, 44px) / repeat(3, 44px);
+        grid-template-areas:
+          ". up ."
+          "left mid right"
+          ". down .";
+        transform: translate(-50%, -50%);
+        opacity: 0.64;
+        filter: drop-shadow(0 2px 1px #13283388);
+        pointer-events: none;
+      }
+      #pad > * {
+        display: grid;
+        place-items: center;
+        font: 20px monospace;
+        color: white;
+        background: #213444;
+        border: 2px solid white;
+        border-radius: 8px;
+      }
+      #pad :nth-child(1) {
+        grid-area: up;
+      }
+      #pad :nth-child(2) {
+        grid-area: left;
+      }
+      #pad :nth-child(3) {
+        grid-area: right;
+      }
+      #pad :nth-child(4) {
+        grid-area: down;
+      }
+      #pad b {
+        grid-area: mid;
+      }
+      #pad .on {
+        color: #223846;
+        background: #ffcf61;
+      }
+      #talk {
+        position: absolute;
+        left: 4%;
+        bottom: calc(var(--bottom) + 22%);
+        width: 92%;
+        padding: 16px;
+        line-height: 1.55;
+        white-space: pre-line;
+        cursor: pointer;
+      }
+      #talk::after {
+        content: " ▼";
+        color: #ae4840;
+      }
+
+      /* Menuvenster */
+      #panel {
+        position: absolute;
+        inset: var(--top) 3% var(--bottom);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 11px;
+        line-height: 1.4;
+        background: var(--paper);
+        border: 3px solid #172e36;
+        border-radius: 10px;
+        box-shadow: 0 6px #172e3688;
+      }
+      #panel,
+      #panel * {
+        touch-action: pan-y;
+      }
+      #panel nav {
+        display: grid;
+        grid-template-columns: 44px 1fr 44px;
+        align-items: center;
+        gap: 6px;
+        padding: 7px;
+        color: #fff4ce;
+        background: #23464a;
+        border-radius: 6px;
+      }
+      #panel nav button {
+        height: 44px;
+        padding: 0;
+        font-size: 20px;
+        color: #23464a;
+      }
+      #panel-title {
+        font-size: 16px;
+        text-align: center;
+      }
+      #test-banner {
+        padding: 4px;
+        text-align: center;
+        background: var(--gold);
+        border-radius: 4px;
+      }
+      #panel-body {
+        flex: 1;
+        min-height: 0;
+        padding: 2px 3px 12px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      #panel p {
+        margin: 9px 0;
+        font-size: 14px;
+        line-height: 1.5;
+        white-space: pre-line;
+      }
+      #panel h2 {
+        margin: 16px 0 6px;
+        font-size: 14px;
+        color: #8f4335;
+      }
+      #panel small {
+        display: block;
+        margin-top: 3px;
+        color: var(--muted);
+      }
+
+      /* Onderdelen van de menu's */
+      #panel button {
+        min-height: 44px;
+        padding: 10px 3px;
+        background: var(--button);
+      }
+      #panel button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      #panel button.sel,
+      #panel button.primary {
+        background: var(--gold);
+      }
+      #panel button.danger {
+        color: white;
+        background: #b8433f;
+      }
+      #panel .wide,
+      #panel .row,
+      #panel .toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        width: 100%;
+        margin: 0 0 9px;
+      }
+      #panel .row {
+        justify-content: flex-start;
+        min-height: 62px;
+        padding: 7px 10px;
+        text-align: left;
+      }
+      #panel .row.unknown canvas {
+        filter: brightness(0) opacity(0.65);
+      }
+      #panel .toggle {
+        justify-content: space-between;
+        padding: 10px 12px;
+      }
+      .toggle b {
+        min-width: 48px;
+        padding: 3px 6px;
+        text-align: center;
+        background: #d9d2b6;
+        border-radius: 4px;
+      }
+      .toggle.on b {
+        color: white;
+        background: #438e56;
+      }
+      .grid {
+        display: grid;
+        gap: 7px;
+        margin: 10px 0;
+      }
+      #panel .grid button {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      #panel .grid.fill > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+      #panel .grid button.tile {
+        min-height: 70px;
+        padding: 13px 10px;
+        font-size: clamp(13px, 3.8vw, 16px);
+        text-align: left;
+      }
+      .card {
+        margin-bottom: 9px;
+        padding: 12px;
+        background: #eee3be;
+        border: 2px solid #b6a879;
+        border-radius: 6px;
+      }
+      .card.goal {
+        background: #fff0b8;
+        border-color: #dba73a;
+      }
+      .card p:last-child {
+        margin-bottom: 0 !important;
+      }
+      .card button {
+        padding-inline: 12px !important;
+      }
+      #panel progress {
+        display: block;
+        width: 135px;
+        max-width: 100%;
+        height: 10px;
+        accent-color: #438e56;
+      }
+      #panel input,
+      #panel select {
+        width: 100%;
+        min-width: 0;
+        color: var(--text);
+        background: white;
+        border: 2px solid #24494e;
+        border-radius: 6px;
+      }
+      #panel input {
+        margin-bottom: 9px;
+        padding: 11px;
+        font: 16px monospace;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      #panel select {
+        padding: 8px 1px;
+        font: bold 13px monospace;
+      }
+
+      /* Monsters en personages */
+      .creature {
+        flex-shrink: 0;
+        width: 46px;
+        height: 46px;
+      }
+      .card .creature {
+        width: 100px;
+        height: 100px;
+        margin: auto;
+      }
+      .portrait {
+        width: min(100%, 36dvh);
+        margin: 8px auto;
+        border: 3px solid #22273a;
+        border-radius: 6px;
+      }
+      .sprite {
+        padding: 4px;
+        text-align: center;
+        background: #e1ecd3;
+        border: 2px solid #aeb997;
+        border-radius: 6px;
+      }
+      .sprite canvas {
+        aspect-ratio: 1;
+      }
+      .sprite:last-child canvas {
+        width: 50%;
+        margin: 25%;
+      }
+
+      /* Wild duel en gymproef */
+      .field {
+        padding: 6px;
+        background: linear-gradient(#c5e5e9 0 42%, #9ec582 42% 46%, #d4df99 46%);
+        border: 3px solid #243b3d;
+        border-radius: 6px;
+      }
+      .combatant {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .combatant:last-child {
+        flex-direction: row-reverse;
+      }
+      .combatant > div {
+        width: 52%;
+        padding: 6px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+        background: #fff6dd;
+        border: 2px solid #253e41;
+        border-radius: 6px;
+      }
+      #panel .combatant progress {
+        width: 100%;
+      }
+      .duelist {
+        width: 46%;
+        max-width: 18dvh;
+      }
+      .ice {
+        padding: 6px;
+        font-size: 19px;
+        text-align: center;
+        background: #b8e4ed;
+        border-radius: 4px;
+      }
+
+      /* Regiokaart */
+      #atlas {
+        position: relative;
+        width: min(100%, 46dvh);
+        margin: 0 auto 10px;
+      }
+      #atlas canvas {
+        border: 2px solid #315057;
+      }
+      #panel .node {
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        min-height: 0;
+        padding: 0;
+        font-size: 14px;
+        background: #fff7d9;
+        border: 2px solid var(--ink);
+        border-radius: 5px;
+        box-shadow: 0 2px #21393e;
+        transform: translate(-50%, -50%);
+      }
+      #panel .node.goal {
+        border-color: #c8332f;
+        box-shadow: 0 0 0 2px #c8332f;
+      }
+      #panel .node.chosen {
+        background: var(--gold);
+        outline: 2px solid white;
+        outline-offset: 2px;
+      }
+      #here {
+        position: absolute;
+        z-index: 1;
+        font-size: 22px;
+        line-height: 1;
+        color: #e0302c;
+        text-shadow:
+          1px 1px white,
+          -1px 1px white,
+          1px -1px white,
+          -1px -1px white,
+          0 2px #20363a;
+        transform: translate(-50%, -85%);
+        pointer-events: none;
+      }
+      .blocked {
+        position: absolute;
+        width: 17px;
+        height: 17px;
+        font-size: 12px;
+        line-height: 17px;
+        text-align: center;
+        color: white;
+        background: #8f4335;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      .pager {
+        display: grid;
+        grid-template-columns: 48px 1fr 48px;
+        align-items: center;
+        text-align: center;
+      }
+      .pager strong {
+        font-size: 15px;
+      }
+      #info {
+        min-height: 128px;
+        margin-top: 8px;
+        padding-top: 8px;
+        font-size: 14px;
+        border-top: 2px solid #cebc90;
+      }
+      @media (max-height: 680px) {
+        #atlas {
+          width: min(100%, 42dvh);
+        }
+        #panel .node {
+          width: 24px;
+          height: 24px;
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas id="game"></canvas>
+      <canvas id="sky"></canvas>
+
+      <header>
+        <span id="label">Lindedorp</span>
+        <button id="dev">DEV</button>
+        <button id="open">☰ Menu</button>
+      </header>
+      <div id="clock"></div>
+
+      <div id="pad" hidden><i>▲</i><i>◀</i><i>▶</i><i>▼</i><b>●</b></div>
+      <button class="key" id="a">A</button>
+      <button class="key" id="b">B</button>
+      <div id="talk" hidden></div>
+
+      <section id="panel" hidden>
+        <nav>
+          <button id="panel-back" aria-label="Terug">‹</button>
+          <strong id="panel-title"></strong>
+          <button id="panel-close" aria-label="Sluiten">×</button>
+        </nav>
+        <div id="test-banner" hidden>DEV · Testteam</div>
+        <div id="panel-body"></div>
+      </section>
+    </main>
+    <script>
+'use strict';
+
+/* ==========================================================================
+   LINDEVAL
+   1. Basis              6. Opslag               11. Gyms en duels
+   2. Wereldgegevens     7. Monsters             12. Tekenen
+   3. Spelstatus         8. Monstertekeningen    13. Tijd en weer
+   4. Kaarten bouwen     9. Personages           14. Lopen en gebruiken
+   5. Voortgang         10. Menu's               15. Invoer en start
+   ========================================================================== */
+
+/* 1. Basis ================================================================= */
+
+const DEV = true; // Zet op false om de testknop te verbergen.
+const SAVE_KEY = 'lindeval06';
+
+const $ = id => document.getElementById(id);
+const game = $('game');
+const ctx = game.getContext('2d');
+const skyCanvas = $('sky');
+const skyCtx = skyCanvas.getContext('2d');
+const talk = $('talk');
+const pad = $('pad');
+const panel = $('panel');
+const panelBody = $('panel-body');
+
+const ink = '#233a36';
+// Volgorde: omhoog, links, rechts, omlaag.
+const directions = [
+  [0, -1],
+  [-1, 0],
+  [1, 0],
+  [0, 1],
+];
+const isAt = (u, v) => a => a[0] === u && a[1] === v;
+
+/* 2. Wereldgegevens ======================================================== */
+
+// Gebieden 0 t/m 10 zijn plaatsen. 11 t/m 28 zijn de routes 1 t/m 18. 29 en hoger zijn extra grotlagen.
+const stops = [
+  {
+    x: 66,
+    y: 174,
+    name: 'Lindedorp',
+    sub: 'Start · Veldstation',
+    text: 'Kies één van drie starters in het veldstation. Volg het pad naar het noorden. Route 1 is de enige uitgang.',
+  },
+  {
+    x: 66,
+    y: 138,
+    name: 'Elzenbroek',
+    sub: 'Route 1 · Lv. 2 tot 6 · Gym 1 · Gras',
+    text: 'Steek de Lindebeek over. Na de eerste badge kom je langs de omgevallen elzen op de weg naar het westen.',
+  },
+  {
+    x: 25,
+    y: 117,
+    name: 'Klipdam',
+    sub: 'Routes 2 en 3 · Lv. 7 tot 13 · Gym 2 · Steen',
+    text: 'Via het elzenbos en de steengroeve bereik je de klifstad. Badge 2 geeft toegang tot de mijntunnel.',
+  },
+  {
+    x: 28,
+    y: 70,
+    name: 'Rietwijk',
+    sub: 'Routes 4 en 5 · Lv. 14 tot 20 · Gym 3 · Geest',
+    text: 'Verlaat de mijn en volg de vlonders door het moeras. Met badge 3 mag je de kusttram nemen.',
+  },
+  {
+    x: 69,
+    y: 91,
+    name: 'Zouthaven',
+    sub: 'Routes 6 en 7 · Lv. 21 tot 27 · Gym 4 · Water',
+    text: 'De duinen leiden naar de haven. De vuurtoren valt uit. Herstel het licht en verdien badge 4 om uit te varen.',
+  },
+  {
+    x: 135,
+    y: 126,
+    name: 'Koraaleiland',
+    sub: 'Routes 8 en 9 · Lv. 28 tot 34 · Gym 5 · Wind',
+    text: 'Vaar langs riffen en zandbanken. Na badge 5 brengt de veerboot je naar de oostelijke woestijn.',
+  },
+  {
+    x: 148,
+    y: 78,
+    name: 'Zandpoort',
+    sub: 'Routes 10 en 11 · Lv. 35 tot 41 · Gym 6 · Aarde',
+    text: 'Volg de oases naar de ruïnes. Met badge 6 krijg je de sleutel van de berglift.',
+  },
+  {
+    x: 112,
+    y: 34,
+    name: 'Rijpdal',
+    sub: 'Routes 12 en 13 · Lv. 42 tot 48 · Gym 7 · IJs',
+    text: 'Passeer de bergpas en de ijsgrot. Na badge 7 opent de lavatunnel naar de krater.',
+  },
+  {
+    x: 58,
+    y: 29,
+    name: 'Asberg',
+    sub: 'Routes 14 en 15 · Lv. 49 tot 55 · Gym 8 · Vuur',
+    text: 'Herstart het laatste baken in de vulkaan. Alle acht badges openen de poort naar de Elite.',
+  },
+  {
+    x: 86,
+    y: 57,
+    name: 'Sterrenkam',
+    sub: 'Route 16 · Lv. 56 tot 65 · Elite',
+    text: 'Beklim de sterrenrug en versla de Elite. Ontdek waarom de acht bakens hun licht verloren.',
+  },
+  {
+    x: 153,
+    y: 169,
+    name: 'Dageraadarchipel',
+    sub: 'Routes 17 en 18 · Lv. 66 tot 80 · Postgame',
+    text: 'Na de Elite vertrekt een schip uit Zouthaven. Twee expedities leveren de overige starters op. Geen starter leeft in het wild.',
+  },
+];
+const routeNames = [
+  '',
+  'Lindebeek',
+  'Elzenbos',
+  'Steengroeve',
+  'Mijntunnel',
+  'Rietmoeras',
+  'Kusttram',
+  'Duinpad',
+  'Zilverrif',
+  'Zandbanken',
+  'Veerpassage',
+  'Oases',
+  'Berglift',
+  'IJsgrot',
+  'Lavatunnel',
+  'Kraterpad',
+  'Sterrenrug',
+  'Sterrengolf',
+  'Dageraadbaai',
+];
+
+// De volledige volgorde van plaats naar plaats, inclusief grotlagen.
+const routeChains = [
+  [0, 11, 1],
+  [1, 12, 13, 2],
+  [2, 14, 29, 30, 15, 3],
+  [3, 16, 17, 4],
+  [4, 18, 19, 5],
+  [5, 20, 21, 6],
+  [6, 22, 23, 31, 32, 7],
+  [7, 24, 33, 34, 25, 8],
+  [8, 26, 9],
+  [4, 27, 28, 10],
+];
+
+const caves = [
+  [14, 29, 30],
+  [23, 31, 32],
+  [24, 33, 34],
+];
+
+const caveFor = id => caves.find(a => a.includes(id));
+
+const routeNo = id => (caveFor(id)?.[0] ?? id) - 10;
+
+const floorName = id => ['Ingang', 'Diepte', 'Uitgang'][caveFor(id).indexOf(id)];
+
+const titleOf = id =>
+  id < 11 ? stops[id].name : caveFor(id) ? routeNames[routeNo(id)] + ' · ' + floorName(id) : 'Route ' + routeNo(id);
+
+// Uiterlijk per gebied. Thema 0 gebruikt de standaardtegels.
+const zoneThemes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 1, 2, 11, 3, 4, 6, 5, 5, 5, 6, 2, 7, 8, 8, 9, 5, 10, 11, 11, 7, 7, 8, 8];
+
+const palettes = [
+  null,
+  ['#9bd477', '#f2dc99', '#855640', '#bd8358', '#ffe09d'],
+  ['#bcb376', '#efce84', '#654943', '#9b6b55', '#e2ae74'],
+  ['#78bc93', '#d4d69a', '#31585c', '#50796b', '#acd08a'],
+  ['#a1cf7c', '#ffe1a0', '#786151', '#b48a68', '#fce0a4'],
+  ['#f5de93', '#fff2bc', '#946344', '#c98e55', '#ffdf92'],
+  ['#ebc376', '#ffe5a0', '#974d37', '#cb7642', '#ffb960'],
+  ['#e1f4ff', '#bdddef', '#4e678b', '#7ba2c3', '#f9ffff'],
+  ['#817486', '#b8a0a0', '#382e45', '#624359', '#e88858'],
+  ['#9bb2bf', '#ead7ab', '#414365', '#74789c', '#c8d6ed'],
+  ['#7fd2a1', '#f5e59d', '#36616c', '#628e82', '#c5dc85'],
+  ['#716481', '#a29497', '#28243b', '#53435a', '#af8b77'],
+];
+
+const zoneColors = '#428967 #45904e #976749 #7657a4 #3076b3 #368b92 #be7930 #5599be #cd4d36 #626992 #4a947e'.split(' ');
+
+// Elke eerste reeks loopt van de zuidelijke ingang naar de noordelijke uitgang.
+// De getallenparen zijn bochten. Extra reeksen zijn zijpaden en lussen.
+const routeTracks = {
+  11: ['15 57 8 57 8 45 24 45 24 29 13 29 13 17 20 17 20 8 15 8', '24 39 33 39 33 29 24 29'],
+  12: ['15 60 32 60 32 49 18 49 18 36 7 36 7 21 29 21 29 9 15 9', '18 44 29 44 29 36 18 36', '7 28 16 28'],
+  13: ['15 58 7 58 7 48 34 48 34 37 10 37 10 25 31 25 31 14 15 14', '10 31 5 31', '31 19 37 19'],
+  14: ['15 56 31 56 31 39 10 39 10 15 15 15', '21 39 21 26 33 26'],
+  29: ['15 59 7 59 7 27 33 27 33 48 20 48 20 38 14 38 14 12 15 12', '7 52 13 52'],
+  30: ['15 59 34 59 34 31 23 31 23 16 7 16 7 7 15 7', '34 43 12 43 12 31 23 31'],
+  15: ['15 61 24 61 24 52 34 52 34 31 22 31 22 19 8 19 8 8 15 8', '24 52 8 52 8 31 22 31', '34 42 23 42'],
+  16: ['15 55 35 55 35 12 15 12', '15 55 8 55 8 39 35 39', '35 25 18 25 18 12'],
+  17: ['15 60 8 60 8 49 17 49 17 39 28 39 28 29 36 29 36 16 22 16 22 8 15 8', '17 39 7 39 7 27 18 27'],
+  18: ['15 58 34 58 34 46 8 46 8 15 25 15 25 7 15 7', '34 46 34 15 25 15', '8 31 19 31 19 23'],
+  19: ['15 61 26 61 26 53 34 53 34 43 17 43 17 34 8 34 8 23 30 23 30 10 15 10', '17 43 7 43 7 53 16 53'],
+  20: ['15 55 9 55 9 40 33 40 33 9 15 9', '9 40 9 18 33 18', '33 29 20 29'],
+  21: ['15 59 33 59 33 45 22 45 22 31 7 31 7 10 15 10', '22 45 7 45 7 31', '22 31 33 31 33 16 21 16'],
+  22: ['15 62 32 62 32 51 24 51 24 39 15 39 15 28 6 28 6 17 28 17 28 8 15 8', '24 39 35 39 35 28 25 28'],
+  23: ['15 60 8 60 8 43 30 43 30 14 15 14', '30 30 17 30 17 20'],
+  31: ['15 58 31 58 31 50 9 50 9 19 31 19 31 8 15 8', '9 34 31 34 31 19'],
+  32: ['15 55 26 55 26 39 36 39 36 23 13 23 13 11 15 11', '26 39 7 39 7 23 13 23'],
+  24: ['15 59 35 59 35 44 8 44 8 31 25 31 25 12 15 12', '35 44 35 22 25 22'],
+  33: ['15 54 7 54 7 37 33 37 33 16 21 16 21 8 15 8', '7 37 7 16 21 16'],
+  34: ['15 60 33 60 33 48 20 48 20 29 9 29 9 11 15 11', '20 29 34 29 34 13'],
+  25: ['15 60 6 60 6 11 34 11 34 41 18 41 18 24 15 24', '6 51 28 51 28 41'],
+  26: ['15 60 34 60 34 50 7 50 7 39 34 39 34 28 7 28 7 17 25 17 25 8 15 8'],
+  27: ['15 58 26 58 26 44 8 44 8 29 36 29 36 9 15 9', '26 44 36 44 36 29', '8 29 8 16 22 16'],
+  28: ['15 60 7 60 7 46 20 46 20 36 34 36 34 20 23 20 23 10 15 10', '20 46 34 46 34 36', '20 36 7 36 7 20 23 20'],
+};
+
+const gymTypes = ['', 'Gras', 'Steen', 'Geest', 'Water', 'Wind', 'Aarde', 'IJs', 'Vuur'];
+const leaders = ['', 'Flora', 'Basalt', 'Nim', 'Marin', 'Bries', 'Siro', 'Yrsa', 'Ferro'];
+const eliteNames = ['Vesper', 'Orion', 'Jadea', 'Volt', 'Aurelia'];
+
+// Kamers: [x, y, tekst, meubels]. Een meubel is x, y en soort achter elkaar.
+const parseFurniture = list => list.split(' ').map(s => [+s[0], +s[1], s[2]]);
+const homeRooms = [
+  [8, 5, 'Noor: Mijn veldgids staat in de kast.', '12B 22B 72K 82K 92P 45t 55t 65t 17P'],
+  [
+    7,
+    4,
+    'Mees: Alle acht bakens zijn tegelijk gedoofd. Ik onderzoek wat de wezens daarvan merken.',
+    '12C 22C 42K 52K 82K 92K 35t 45S 55S 65S 75t 17P 97P',
+  ],
+  [7, 6, 'Mam: In het veldstation kies je je eerste reisgenoot. Doe je voorzichtig?', '12B 22B 52C 82K 92K 15P 35t 45t 87P'],
+  [5, 3, 'Otis: Bestellen kan aan de voorkant van de balie.', '12K 22K 82K 92K 34t 44t 54t 64t 74t 16K 26K 86K 96K'],
+  [5, 3, 'Isa: Voor verzorging kun je aan de voorkant van de balie terecht.', '12B 22B 82B 92B 34C 44t 54t 64t 74S 17P 97P'],
+].map(([x, y, text, list]) => [x, y, text, parseFurniture(list)]);
+
+/* 3. Spelstatus ============================================================ */
+
+let zone = 0;
+let theme = 0;
+let boat = false;
+let tiles = [];
+let houses = []; // [x, y, naam]
+let signs = []; // [x, y, tekst]
+let npcs = []; // [x, y, personage, tekst]
+let gates = []; // [x, y, doelgebied, doel-x, doel-y]
+let rooms = homeRooms;
+
+let playerX = 15;
+let playerY = 47;
+let roomIndex = -1; // -1 is buiten
+let facing = 3;
+let held = -1;
+let running = false;
+let step = null;
+let stepCount = 0;
+let previousTile = null;
+
+let finger = null;
+let dragStart;
+let frameRequest = 0;
+let idleTimer; // Rustige animatie van water en versperringen
+let idleMotion = false;
+let viewX = 0;
+let viewY = 0;
+
+const isGym = () => roomIndex === 1 && zone >= 1 && zone <= 8;
+
+/* 4. Kaarten bouwen ======================================================== */
+
+function fillTiles(x, y, w, h, t) {
+  for (let j = y; j < y + h; j++) tiles[j].fill(t, x, x + w);
+}
+function addGate(a, b, id, u, v) {
+  tiles[b][a] = 'G';
+  gates.push([a, b, id, u, v]);
+}
+
+function addSign(a, b, msg) {
+  tiles[b][a] = 's';
+  signs.push([a, b, msg]);
+}
+
+function buildHometown() {
+  tiles = Array.from({ length: 68 }, (_, y) =>
+    Array.from({ length: 31 }, (_, x) =>
+      x < 2 || x > 28 || y < 36 || y > 64 ? 'T' : (x * 37 + y * 13 + x * y) % 17 === 1 ? 'f' : '.',
+    ),
+  );
+  houses = [
+    [5, 39, 'Huis van Noor'],
+    [20, 39, 'Veldstation'],
+    [5, 50, 'Jouw huis'],
+    [20, 50, 'Dorpswinkel'],
+    [12, 59, 'Verpleegpost'],
+  ];
+  fillTiles(14, 35, 3, 23, 'p');
+  fillTiles(5, 45, 21, 3, 'p');
+  fillTiles(5, 55, 21, 2, 'p');
+  for (const x of [7, 22]) {
+    fillTiles(x, 42, 2, 4, 'p');
+    fillTiles(x, 53, 2, 3, 'p');
+  }
+  fillTiles(18, 56, 2, 8, 'p');
+  fillTiles(14, 63, 6, 2, 'p');
+  for (const x of [3, 20]) fillTiles(x, 37, 8, 1, 'F');
+  for (const x of [3, 27]) fillTiles(x, 39, 1, 17, 'T');
+  for (const x of [12, 18]) {
+    fillTiles(x, 39, 1, 4, 'T');
+    fillTiles(x, 50, 1, 4, 'T');
+  }
+  for (const x of [3, 10, 18, 25]) fillTiles(x, 48, 3, 1, 'F');
+  fillTiles(4, 58, 8, 4, 'w');
+  fillTiles(5, 57, 6, 6, 'w');
+  fillTiles(21, 58, 6, 4, 'h');
+  for (const [x, y] of houses) {
+    fillTiles(x, y, 5, 4, 'X');
+    tiles[y + 3][x + 2] = 'D';
+  }
+  addSign(17, 36, '↑ Route 1 naar Elzenbroek\n↓ Lindedorp');
+  addSign(12, 46, '← Huis van Noor   → Veldstation\n↓ Winkel en verpleegpost');
+  addSign(10, 54, 'Je eigen huis.');
+  addSign(25, 43, 'Veldstation · Onderzoek naar wilde wezens.');
+  addSign(25, 54, 'Dorpswinkel');
+  addSign(17, 58, 'Verpleegpost · Volg het pad om het gebouw heen.');
+  addGate(15, 34, 11, 15, 67);
+  npcs = [
+    [17, 47, 'home0', 'Het noorden is de enige weg het dorp uit. Zie je de opening tussen de bomen?'],
+    [10, 43, 'home1', 'Vannacht doofde het baken bij de beek. Zelfs hier zagen we het licht verdwijnen.'],
+    [20, 56, 'home2', 'De verpleegpost ligt ten zuiden van de winkel.'],
+  ];
+}
+
+// Alles wat per plaats verschilt. a en b zijn het bijzondere huis, c en d het woonhuis.
+const villages = [
+  null,
+  { a: 3, b: 7, c: 21, d: 8, center: 15, house: 'Boswachter', view: 'elzen', tip: 'De drie trappen leiden naar ons bosplateau.' },
+  {
+    a: 5,
+    b: 6,
+    c: 22,
+    d: 6,
+    center: 12,
+    house: 'Steenhouwer',
+    view: 'rotsen',
+    tip: 'De rotswanden zijn te steil. Zoek de stenen treden.',
+  },
+  { a: 2, b: 8, c: 22, d: 7, center: 16, house: 'Rietwever', view: 'rietvelden', tip: 'Onder de vlonders zwemmen lichtvisjes.' },
+  {
+    a: 5,
+    b: 7,
+    c: 20,
+    d: 7,
+    center: 14,
+    house: 'Vuurtoren',
+    view: 'duinen',
+    tip: 'De oostelijke steiger leidt naar de postgame.',
+  },
+  { a: 3, b: 6, c: 21, d: 8, center: 16, house: 'Duikschool', view: 'riffen', tip: 'Het rif is alleen per boot bereikbaar.' },
+  { a: 4, b: 8, c: 22, d: 6, center: 13, house: 'Karavaanhuis', view: 'oases', tip: 'Volg de oases tot aan de berglift.' },
+  { a: 5, b: 7, c: 20, d: 8, center: 16, house: 'Berghut', view: 'sneeuwtoppen', tip: 'Zelfs de bomen dragen hier sneeuw.' },
+  { a: 2, b: 6, c: 22, d: 7, center: 14, house: 'Smid', view: 'kraters', tip: 'De stenen gloeien nog na.' },
+  { a: 4, b: 7, c: 22, d: 6, center: 15, house: 'Sterrenwacht', view: 'wolken', tip: 'De Elite wacht boven aan de trappen.' },
+  {
+    a: 3,
+    b: 7,
+    c: 21,
+    d: 7,
+    center: 14,
+    house: 'Expeditiehuis',
+    view: 'palmen',
+    tip: 'Op de eilanden wachten straks twee bijzondere expedities.',
+  },
+];
+
+// Natuurlijke randen naast de paden: [x, y, rijen].
+const villagePatches = {
+  1: [
+    [3, 17, [' TTT', 'TTT', 'Tff', 'Thh']],
+    [21, 9, [' TTTT', '  TTT', 'ff  T']],
+  ],
+  3: [
+    [3, 4, [' www', 'wwww', 'wwf', ' w']],
+    [21, 24, ['  www', ' www w', 'wwww', ' ww']],
+  ],
+  6: [
+    [8, 16, [' TwwT', ' wwww', 'Twww', '  w']],
+    [20, 4, [' TTT', ' wwwT', 'Twwww', '  ww']],
+  ],
+  7: [
+    [3, 3, [' TT T', 'TTTTT', ' TTT', '  T']],
+    [22, 24, ['  TT', ' TTTT', 'TTT T']],
+  ],
+  8: [
+    [3, 17, [' VV', 'VVV', '  VV', '   V']],
+    [22, 4, [' VVV', '  VV', '   V']],
+  ],
+};
+villagePatches[4] =
+  villagePatches[5] =
+  villagePatches[10] =
+    [
+      [2, 24, [' wwww', 'wwwww', 'wwwwww', 'wwwwww', 'wwwww']],
+      [23, 24, ['  www', ' wwww', 'wwwwww', 'wwwww', ' wwww']],
+    ];
+
+function buildVillage(id) {
+  tiles = Array.from({ length: 31 }, (_, v) =>
+    Array.from({ length: 31 }, (_, u) =>
+      u < 2 || u > 28 || v < 2 || v > 28 ? 'T' : (u * 7 + v * 11 + id) % 13 === 1 ? 'f' : '.',
+    ),
+  );
+  const { a, b, c, d, center, house, view, tip } = villages[id];
+  const clinic = id % 2 ? 6 : 20;
+  const shop = 26 - clinic;
+  houses = [
+    [a, b, house],
+    [center - 2, 4, id === 9 ? 'Elite' : id === 10 ? 'Onderzoekszaal' : 'Gym ' + id],
+    [c, d, 'Woonhuis'],
+    [shop - 2, 18, 'Dorpswinkel'],
+    [clinic - 2, 18, 'Verpleegpost'],
+  ];
+
+  // Paden en huizen
+  fillTiles(14, 2, 3, 26, 'p');
+  fillTiles(4, 14, 23, 2, 'p');
+  fillTiles(5, 22, 17, 2, 'p');
+  for (const [u, v] of houses) {
+    fillTiles(u + 2, v + 4, 2, Math.max(1, 11 - v), 'p');
+    fillTiles(u, v, 5, 4, 'X');
+    tiles[v + 3][u + 2] = 'D';
+  }
+  fillTiles(Math.min(15, center), 9, Math.abs(15 - center) + 1, 2, 'p');
+
+  // Plateau met drie trappen
+  fillTiles(2, 12, 27, 1, 'L');
+  fillTiles(center - 1, 12, 3, 1, 'U');
+  tiles[12][a + 2] = tiles[12][c + 2] = 'U';
+
+  // Water, hekken en begroeiing
+  if ([3, 4, 5, 10].includes(id)) {
+    fillTiles(1, 16, 29, 2, 'w');
+    fillTiles(14, 16, 3, 2, 'b');
+  } else {
+    fillTiles(3, 16, 7, 1, 'F');
+    fillTiles(21, 16, 7, 1, 'F');
+  }
+  if ([2, 7, 8, 9].includes(id)) {
+    fillTiles(1, 24, 29, 1, 'L');
+    fillTiles(14, 24, 3, 1, 'U');
+    fillTiles(4, 25, 6, 2, 'L');
+    fillTiles(22, 25, 5, 2, 'L');
+  } else {
+    fillTiles(3, 25, 8, 2, id === 6 ? 'w' : 'h');
+    fillTiles(21, 25, 6, 2, 'f');
+  }
+  for (const u of [10, 19]) fillTiles(u, 18, 1, 3, 'T');
+  if (id === 1) fillTiles(2, 3, 9, 2, 'T');
+  if (id === 6) fillTiles(20, 3, 7, 2, 'w');
+  if (id === 7) fillTiles(19, 3, 8, 2, 'w');
+  if (id === 8) fillTiles(2, 3, 8, 2, 'V');
+  if (id === 9) for (const u of [11, 19]) fillTiles(u, 5, 1, 6, 'L');
+  if (id === 10) fillTiles(3, 3, 24, 1, 'w');
+
+  // Borden en uitgangen volgen uit de volgorde in routeChains
+  const arrival = routeChains.find(chain => chain.at(-1) === id).at(-2);
+  const departure = routeChains.find(chain => chain[0] === id)?.[1];
+  addSign(
+    17,
+    14,
+    (clinic === 6 ? '← Verpleegpost     Winkel →' : '← Winkel     Verpleegpost →') + '\n↑ ' + houses[1][2] + ' via de trappen',
+  );
+  addGate(15, 28, arrival, 15, 3);
+  addSign(17, 27, '↓ ' + titleOf(arrival));
+  if (departure) {
+    addGate(15, 1, departure, 15, 67);
+    addSign(17, 2, '↑ ' + titleOf(departure) + ' · ' + routeNames[routeNo(departure)]);
+  }
+  if (id === 4) {
+    fillTiles(23, 14, 6, 2, 'p');
+    addGate(29, 14, 27, 15, 67);
+    addSign(27, 13, '→ Veerboot naar de Dageraadarchipel · Postgame');
+  }
+
+  for (const [x, y, rows] of villagePatches[id] ?? []) {
+    rows.forEach((row, j) =>
+      [...row].forEach((t, i) => {
+        if (t !== ' ' && '.fh'.includes(tiles[y + j][x + i])) tiles[y + j][x + i] = t;
+      }),
+    );
+  }
+
+  npcs = [[12, 15, 'local' + id + '_1', tip]];
+  rooms = homeRooms.slice();
+  rooms[0] = [7, 5, house + ' · Welkom in ' + titleOf(id) + '!', parseFurniture('12K 22K 82P 45t 55t 17P 97P')];
+  rooms[1] = [5, 3, 'Hier keren de expeditieteams terug.', parseFurniture('12P 92P 24S 84S 26S 86S')];
+  rooms[2] = [7, 5, 'Hier wonen we tussen de ' + view + '.', homeRooms[2][3]];
+  furnishRooms();
+}
+
+function furnishRooms() {
+  rooms = rooms.map((r, k) => {
+    let [a, b, s, list] = r,
+      items = list.map(v => v.slice());
+    if (k === 0 || k === 2) {
+      const u = (zone + k) % 2 ? 2 : 8,
+        v = 3 + (zone % 4);
+      items = [
+        [u, 2, 'B'],
+        [u + (u === 2 ? 1 : -1), 2, 'B'],
+        [10 - u, 2, 'K'],
+        [10 - u, 3, 'K'],
+        [u, v + 1, 't'],
+        [u + (u === 2 ? 1 : -1), v + 1, 't'],
+        [zone % 2 ? 9 : 1, 7, 'P'],
+        [4 + (zone % 3), 2, zone % 2 ? 'S' : 'C'],
+      ];
+      a = 10 - u;
+      b = 5;
+    } else if (k >= 3) {
+      const side = zone % 2 ? 1 : 9;
+      items = items.filter(item => item[1] <= 4);
+      items.push([side, 6, k === 4 ? 'B' : 'K'], [10 - side, 7, 'P'], [side === 1 ? 2 : 8, 6, k === 4 ? 'S' : 'K']);
+      if (zone % 3 === 0) items.push([10 - side, 5, 'C']);
+      if (zone % 3 === 1) items.push([10 - side, 6, 'K']);
+    }
+    return [a, b, s, items];
+  });
+}
+
+function buildRoute(id) {
+  const path = routeChains.find(p => p.includes(id)),
+    k = path.indexOf(id),
+    prev = path[k - 1],
+    next = path[k + 1],
+    n = routeNo(id),
+    cave = caveFor(id);
+  boat = [8, 9, 10, 17, 18].includes(n);
+  const solid = cave
+    ? 'L'
+    : boat
+      ? 'T'
+      : { 1: 'T', 2: 'T', 3: 'L', 5: 'w', 6: 'T', 7: 'L', 11: 'L', 12: 'L', 15: 'V', 16: 'L' }[n];
+  tiles = Array.from({ length: 71 }, (_, j) =>
+    Array.from({ length: 43 }, (_, i) => {
+      if (i < 2 || j < 2 || i > 40 || j > 68) return solid === 'w' ? 'T' : solid;
+      const r = (i * 17 + j * 31 + i * j + id) % 11;
+      if (cave && r < 2) return n === 14 ? 'V' : 'L';
+      if (boat && r < 4) return 'L';
+      if (n === 11 && r < 3) return 'T';
+      return solid;
+    }),
+  );
+  // spine is de hoofdroute, centres bevat ook de zijpaden
+  const spine = [],
+    centres = [];
+  routeTracks[id].forEach((line, branch) => {
+    let p = line.split(' ').map(Number);
+    if (!branch) p = [15, 68, ...p, 15, 2];
+    for (let z = 0; z < p.length - 2; z += 2) {
+      const [a, b, u, v] = p.slice(z, z + 4),
+        dx = Math.sign(u - a),
+        dy = Math.sign(v - b);
+      if (dx && dy) throw Error('Diagonal ' + id);
+      const len = Math.abs(u - a) + Math.abs(v - b);
+      for (let l = 0; l <= len; l++) {
+        const i = a + dx * l,
+          j = b + dy * l;
+        if (!branch) spine.push([i, j]);
+        centres.push([i, j, branch, dx]);
+        let radius = branch ? 2 : cave ? 2 : boat ? 3 : 3 + Number((j + id) % 15 < 5);
+        if (l === 0 && j > 6 && j < 64) radius = 4;
+        for (let h = -radius; h <= radius; h++) {
+          for (let w = -radius; w <= radius; w++) {
+            const x = i + w,
+              y = j + h;
+            if (x < 2 || x > 40 || y < 2 || y > 68 || Math.abs(w) + Math.abs(h) > radius + 1) continue;
+            tiles[y][x] = boat ? 'w' : (x * 7 + y * 11) % 13 === 0 ? 'f' : '.';
+          }
+        }
+      }
+    }
+  });
+  for (const [a, b, side] of centres) {
+    if (boat) continue;
+    let t = side ? '.' : 'p';
+    if (n === 5) t = 'b';
+    fillTiles(a - 1, Math.max(2, b - 1), 3, Math.min(3, 70 - b), t);
+  }
+  // Gras, riffen en grotkristallen waar monsters zitten
+  function habitat(a, b, type, w = 5, h = 4) {
+    for (let j = b; j < b + h; j++) {
+      for (let i = a; i < a + w; i++) {
+        if (i < 3 || j < 5 || i > 39 || j > 64) continue;
+        if ('sGUb'.includes(tiles[j][i])) continue;
+        tiles[j][i] = type;
+      }
+    }
+  }
+  for (let r = 12; r < spine.length - 10; r += 19) {
+    const [a, b] = spine[r],
+      side = r % 2 ? 1 : -1;
+    if (cave) habitat(a - 2, b - 2, 'q');
+    else if (boat) {
+      habitat(a - 2, b - 1, 'r', 5, 3);
+      habitat(a + (side > 0 ? 3 : -7), b - 2, 'h', 5, 5);
+    } else habitat(a + (side > 0 ? 1 : -5), b - 2, 'h');
+  }
+  if (!boat && !cave) {
+    const [a, b] = spine[Math.floor(spine.length * 0.44)];
+    habitat(a - 2, b - 2, 'h', 5, 5);
+  }
+  function crossing(row, tile) {
+    for (let i = 2; i <= 40; i++) tiles[row][i] = tile;
+    const found = new Set();
+    for (const [a, b, , dx] of centres) {
+      if (b === row && !dx && !found.has(a)) {
+        found.add(a);
+        fillTiles(a - 1, row, 3, 1, tile === 'L' ? 'U' : 'b');
+      }
+    }
+  }
+  // Hoogteverschillen en water met een doorgang op elk pad
+  const levels = {
+    11: [34],
+    13: [53, 43, 32, 20],
+    14: [49, 22],
+    22: [56, 45, 34, 23, 12],
+    23: [50, 26],
+    24: [51, 36, 19],
+    25: [55, 34, 16],
+    26: [55, 44, 33, 22, 12],
+    29: [55, 33, 19],
+    30: [49, 24],
+    31: [42, 25],
+    32: [49, 32],
+    33: [45, 28],
+    34: [54, 38, 21],
+  };
+  for (const row of levels[id] || []) crossing(row, id === 11 || id === 31 ? 'w' : id === 24 || id === 33 ? 'V' : 'L');
+  if (id === 12) {
+    fillTiles(20, 25, 6, 6, 'w');
+    fillTiles(10, 52, 5, 4, 'w');
+  }
+  if (id === 16) for (let j = 14; j < 53; j++) tiles[j][36] = 'R';
+  if (id === 21) {
+    for (const [a, b] of [
+      [11, 34],
+      [26, 48],
+      [24, 19],
+    ]) {
+      fillTiles(a, b, 5, 3, 'w');
+      fillTiles(a - 1, b, 1, 2, 'T');
+    }
+  }
+  if (id === 17) fillTiles(10, 30, 6, 3, 'w');
+  if (id === 25) fillTiles(11, 32, 4, 5, 'V');
+  if (cave) for (const [a, b] of centres) if (b % 11 === 0 && tiles[b][a + 2] === '.') tiles[b][a + 2] = 'q';
+  // Uitgangen, borden en markeringen
+  const safe = boat ? 'w' : 'p';
+  fillTiles(14, 2, 3, 3, safe);
+  fillTiles(14, 66, 3, 3, safe);
+  addGate(15, 1, next, 15, next < 11 ? 27 : 67);
+  addGate(15, 69, prev, n === 17 ? 28 : 15, n === 17 ? 14 : prev === 0 ? 36 : prev < 11 ? 2 : 3);
+  const label = routeNames[n] + (cave ? ' · ' + floorName(id) : '');
+  addSign(17, 67, label + '\n↑ ' + titleOf(next) + '\n↓ ' + titleOf(prev));
+  addSign(17, 3, '↑ ' + titleOf(next) + '\n↓ ' + label);
+  for (let r = 9; r < spine.length - 6; r += 12) {
+    const [a, b] = spine[r];
+    for (const [dx, dy] of [
+      [2, 0],
+      [-2, 0],
+      [0, 2],
+      [0, -2],
+    ]) {
+      const u = a + dx,
+        v = b + dy;
+      if (v > 5 && v < 65 && '.fw'.includes(tiles[v][u]) && (boat || tiles[v][u] !== 'w')) {
+        tiles[v][u] = 'M';
+        break;
+      }
+    }
+  }
+  placeTrainers(id, spine);
+}
+
+function placeTrainers(id, spine) {
+  const n = routeNo(id);
+  let team = ['route' + n + '_0', 'route' + n + '_1'];
+  if (id > 28) team = ['veil' + ((id - 29) % 6)];
+  if ([12, 14, 16, 19, 21, 23, 25, 26].includes(id)) team.push('veil' + ([12, 14, 16, 19, 21, 23, 25, 26].indexOf(id) % 6));
+  if ([13, 15, 20, 24, 26, 28].includes(id)) team.push('veil6');
+  if (id === 11) team.push('home6', 'home5');
+  const ok = (u, v) => 'pbh.UwqrR'.includes(tiles[v]?.[u] || '!') && (boat || tiles[v]?.[u] !== 'w');
+  team.forEach((key, num) => {
+    const start = Math.floor(((num + 1) * spine.length) / (team.length + 1));
+    for (let d = 0; d < spine.length; d++) {
+      const [a, b] = spine[(start + d) % spine.length];
+      if (b < 7 || b > 63) continue;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const u = a + dx,
+          v = b + dy;
+        if (!ok(u, v) || !ok(a, b) || npcs.some(([i, j]) => Math.abs(i - u) + Math.abs(j - v) < 6)) continue;
+        if (!directions.every(([i, j]) => ok(u + i, v + j))) continue;
+        const text = { home5: 'De bakens wijzen naar de Sterrenkam.', home6: 'Je vindt de brug in het noorden.' }[key];
+        npcs.push([u, v, key, text]);
+        return;
+      }
+    }
+  });
+}
+
+function buildZone(id) {
+  zone = id;
+  theme = zoneThemes[id];
+  boat = false;
+  houses = [];
+  signs = [];
+  npcs = [];
+  gates = [];
+  rooms = homeRooms.slice();
+  if (id === 0) {
+    buildHometown();
+    furnishRooms();
+  } else if (id <= 10) buildVillage(id);
+  else buildRoute(id);
+}
+
+function enterZone(id, x, y, keepWalking = false) {
+  // Bij een doorgang loop je door zolang je de richting vasthoudt.
+  if (!keepWalking) {
+    releaseControls();
+    facing = 3;
+  }
+  previousTile = null;
+  step = null;
+  roomIndex = -1;
+  clearing = null;
+  buildZone(id);
+  // Kom je van de andere kant, dan sta je voor de versperring en er niet in.
+  const [dx, dy] = roadblockAt(x, y) ? (roadblockAt(x, y).away ?? [0, 1]) : [0, 0];
+  playerX = x + dx;
+  playerY = y + dy;
+  updateLocation();
+  save();
+  requestDraw();
+  if (held >= 0) tryStep(held);
+}
+
+/* Wegversperringen ---------------------------------------------------------
+   Elke versperring staat vlak voor een uitgang. Je maakt hem vrij door er met
+   de juiste badge (of je starter of kampioenstitel) naartoe te gaan.         */
+
+const northExit = [
+  [14, 2],
+  [15, 2],
+  [16, 2],
+];
+const roadblocks = [
+  {
+    zone: 0,
+    to: 11,
+    cells: [[15, 35]],
+    kind: 'people',
+    who: ['home6'],
+    closed: 'Rens · Ho! Zonder reisgenoot laat ik je het hoge gras niet in. Ga eerst langs Mees in het veldstation.',
+    open: 'Rens · Kijk eens aan, jullie zijn met z’n tweeën! Ik loop vast vooruit naar Route 1.',
+  },
+  {
+    zone: 1,
+    to: 12,
+    cells: northExit,
+    kind: 'logs',
+    closed: 'Omgevallen elzen versperren de weg. Alleen gymleider Flora krijgt hout weer aan de wandel.',
+    open: 'Je houdt Flora’s badge omhoog. De stammen krijgen worteltjes en schuifelen beleefd opzij!',
+  },
+  {
+    zone: 2,
+    to: 14,
+    cells: northExit,
+    kind: 'boulders',
+    closed: 'Drie enorme rotsblokken. Duwen helpt niet. Gymleider Basalt weet vast waar de breuklijn zit.',
+    open: 'Je tikt met Basalts badge precies op de breuklijn. Krak!',
+  },
+  {
+    zone: 3,
+    to: 16,
+    cells: northExit,
+    kind: 'critters',
+    monster: 'Plopad',
+    closed: 'Een Plopad-familie houdt siësta op het pad. Kwaak. Ze zijn alleen bang voor de geesten van gymleider Nim.',
+    open: 'Nims badge fluistert zachtjes “boe”. De Plopads zijn opeens klaarwakker!',
+  },
+  {
+    zone: 4,
+    to: 18,
+    cells: northExit,
+    kind: 'sleeper',
+    monster: 'Getijhuis',
+    closed: 'Een Getijhuis slaapt midden op de kade. Hij wordt pas wakker bij hoogwater, en daar gaat gymleider Marin over.',
+    open: 'Marins badge ruist als de vloed. Het Getijhuis gaapt, knikt vriendelijk en verhuist.',
+  },
+  {
+    zone: 4,
+    to: 27,
+    cells: [
+      [28, 14],
+      [28, 15],
+    ],
+    away: [-1, 0],
+    kind: 'people',
+    who: ['captain', 'sailor'],
+    closed:
+      'Kapitein Joris · Deze boot vaart alleen uit voor de kampioen van Lindeval. En nee, omkopen met bessensap werkt niet.',
+    open: 'Kapitein Joris · De kampioen, aan boord! Trossen los, we varen naar de Dageraadarchipel!',
+  },
+  {
+    zone: 5,
+    to: 20,
+    cells: northExit,
+    kind: 'people',
+    who: ['tourist0', 'tourist1', 'tourist2'],
+    closed:
+      'Truus · Achteraan aansluiten! We wachten al sinds dinsdag op wind voor de veerboot. Gymleider Bries doet er niets aan.',
+    open: 'Truus · Hé, met Bries’ badge steekt de wind op! Kom Henk, kom Bep, we gaan aan boord!',
+  },
+  {
+    zone: 6,
+    to: 22,
+    cells: northExit,
+    kind: 'sleeper',
+    monster: 'Miralynx',
+    closed: 'Een Miralynx ligt voor de berglift te zonnen. Gymleider Siro is de enige die weet waar hij kietelbaar is.',
+    open: 'Je kietelt met Siro’s badge achter zijn oor. De Miralynx spint, rekt zich uit en slentert weg.',
+  },
+  {
+    zone: 7,
+    to: 24,
+    cells: northExit,
+    kind: 'ice',
+    closed: 'Een muur van ijs sluit de lavatunnel af. Er zit zelfs een want in vastgevroren. Vraag het gymleider Yrsa.',
+    open: 'Yrsa’s badge zingt een hoge toon. Het ijs trilt mee en spat uit elkaar!',
+  },
+  {
+    zone: 8,
+    to: 26,
+    cells: northExit,
+    kind: 'people',
+    who: ['veil4', 'veil6', 'veil5'],
+    closed: 'Silas · Team Sluier bewaakt de weg naar Sterrenkam. Kom terug met acht badges. Of liever niet.',
+    open: 'Silas · Acht badges?! Eh, Rook, Mara, we hadden toch nog een afspraak? Wegwezen!',
+  },
+];
+let roadblocksOn = true; // Uit te zetten in het testmenu
+let clearing = null; // De versperring die nu verdwijnt: { block, start }
+
+const isCleared = block => profile.cleared.includes(block.to);
+const activeRoadblocks = () => (roadblocksOn ? roadblocks.filter(block => block.zone === zone && !isCleared(block)) : []);
+const roadblockAt = (u, v) => activeRoadblocks().find(block => block.cells.some(isAt(u, v)));
+function canClear(block) {
+  if (block.zone === 0) return profile.starter > 0;
+  if (block.to === 27) return profile.elite === 5;
+  return profile.badges >= block.zone;
+}
+function meetRoadblock(block) {
+  if (clearing) return;
+  if (!canClear(block)) return showMessage(block.closed);
+  showMessage(block.open, () => {
+    clearing = { block, start: performance.now() };
+    requestDraw();
+  });
+}
+function finishClearing() {
+  profile.cleared.push(clearing.block.to);
+  clearing = null;
+  save();
+}
+
+/* 5. Voortgang ============================================================= */
+
+// De routes die naar een plaats leiden, bijvoorbeeld 'Routes 2 en 3'.
+function routesTo(stop) {
+  const chain = routeChains.find(c => c.at(-1) === stop);
+  const list = [...new Set(chain.slice(1, -1).map(routeNo))];
+  return (list.length > 1 ? 'Routes ' : 'Route ') + list.join(' en ');
+}
+function nextGoal() {
+  if (!profile.starter) return { stop: 0, text: 'Kies je starter bij Mees in het veldstation, rechtsboven in Lindedorp.' };
+  let stop, text;
+  if (profile.badges < 8) {
+    stop = profile.badges + 1;
+    text = 'Los de gymproef op en versla ' + leaders[stop] + ' voor badge ' + stop + '.';
+  } else if (profile.elite < 5) {
+    stop = 9;
+    text = 'Versla ' + eliteNames[profile.elite] + (profile.elite === 4 ? ', de kampioen.' : ' van de Elite.');
+  } else {
+    stop = 10;
+    text = [1, 4, 7].every(id => profile.caught.includes(id))
+      ? 'Maak je monsterlog compleet.'
+      : 'Haal de overige starters op in de onderzoekszaal.';
+  }
+  if (zone !== stop) {
+    text += '\n' + routesTo(stop) + (stop === 10 ? ' vanuit Zouthaven' : ' vanuit ' + stops[stop - 1].name) + '.';
+  }
+  const block = roadblocks.find(b => b.to === routeChains.find(c => c.at(-1) === stop)[1]);
+  if (!isCleared(block)) text += '\nJe kunt de weg bij ' + stops[block.zone].name + ' nu vrijmaken.';
+  return { stop, text };
+}
+
+/* 6. Opslag ================================================================ */
+
+const newProfile = () => ({
+  name: 'Reiziger',
+  id: String(Math.floor(Math.random() * 900000 + 100000)),
+  place: null,
+  starter: 0,
+  party: [],
+  box: [],
+  seen: [],
+  caught: [],
+  cash: 500,
+  bag: [3, 1, 1],
+  solved: [],
+  badges: 0,
+  elite: 0,
+  wins: [],
+  cleared: [],
+  walked: 0,
+  coat: 0,
+  follow: true,
+  wild: true,
+  speed: false,
+  weather: true,
+  clock: true,
+  opacity: 56,
+});
+const profile = newProfile();
+let saved = true;
+let wiping = false;
+try {
+  Object.assign(profile, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'));
+} catch {
+  saved = false;
+}
+function save() {
+  if (wiping) return;
+  // Binnen bewaren we de plek voor de deur.
+  const [x, y] = roomIndex < 0 ? [playerX, playerY] : [houses[roomIndex][0] + 2, houses[roomIndex][1] + 4];
+  if (tiles.length) profile.place = { zone, x, y };
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(profile));
+    saved = true;
+  } catch {
+    saved = false;
+  }
+}
+function restorePlace() {
+  const { zone: id, x, y } = profile.place ?? {};
+  if (Number.isInteger(id) && id >= 0 && id < zoneThemes.length) {
+    buildZone(id);
+    if (!isBlocked(x, y) || roadblockAt(x, y)) return enterZone(id, x, y);
+  }
+  enterZone(0, 15, 47);
+}
+
+// Het testteam uit het DEV-menu staat los van je eigen voortgang.
+let demo = false;
+const sample = {
+  ...newProfile(),
+  name: 'Testteam',
+  party: [1, 4, 7, 10, 12, 16].map((id, i) => ({ id, level: 5 + i, hp: 13 + i, max: 24 + i * 2 })),
+  seen: [1, 2, 4, 7, 8, 10, 12, 16, 19],
+  caught: [1, 4, 7, 10, 12, 16],
+};
+const activeProfile = () => (demo ? sample : profile);
+
+/* 7. Monsters ============================================================== */
+
+// Per regel: route, lichaam, typen en namen, daarna per vorm een omschrijving.
+const speciesSource = `0 haas Gras/Vecht Knopil Spruitrap Varenbok|Vouwt zijn kiemoren dicht als het regent. Bij zonsopkomst drinkt hij de druppels op.|Oefent sprongen tegen holle stammen. De veerkracht van de schors bepaalt zijn ritme.|Zijn onderarmen zijn omwikkeld met gevlochten varens. Eén trap maakt een pad door dicht struikgewas.
+0 uil Vuur/Aarde Vonkuil Sinteloe Krateroe|Houdt zijn nest warm met twee gloeiende donsveren. Nieuwsgierigheid verraadt hem door kleine vonkjes.|Wentelt door hete as om zijn veren te verharden. Graaft met zijn klauwen een koele slaapplek.|Verhit klei tot een pantser van keramiek. Vanuit de lucht hoort hij waar onder de grond stoom ontsnapt.
+0 vin Water/Licht Vinlo Flitsvin Lumarijn|Voelt de kleinste rimpeling met zijn kopvin. Het licht op zijn buik flikkert als hij schrikt.|Seint met lichtstrepen naar soortgenoten. Elke familie kent een eigen reeks flitsen.|Breekt zonlicht in zijn brede rugvin. De lichtboog wijst verdwaalde schepen door ondiep water.
+1 bol Steen/Gras Keilek Keimos Kiezelgard|Slaapt tussen ronde beekstenen met zijn neus boven water.|Op zijn rug groeit mos dat alleen bloeit als het water schoon is.|Stuwt stenen op tot kleine dammen. Achter die dammen krijgen jonge vissen een veilige plek.
+1 vogel Wind Veerpi Rietwiek Windraaf|Pikt pluis uit de rietkraag voor zijn eerste nest.|Scheert vlak boven de beek en vangt insecten met zijn staartveren.|Herkent naderende regen aan de geur van het water. Zijn lage roep waarschuwt de hele vallei.
+1 muis Normaal/Bliksem Piprel Knetrel Voltrel|Zijn wangen knisperen als hij door droog gras rent.|Slaat lading op in zijn staart en verlicht daarmee donkere holen.|Laat een vonk overspringen tussen zijn oren. De knal jaagt rovers weg van het nest.
+2 kever Insect/Gras Dauwtor Bladhelm Elzenridder|Rolt een druppel voor zich uit als drinkvoorraad.|Knipt een helm uit het taaiste blad dat hij kan vinden.|Beschermt jonge elzen tegen vraat. Zijn hoorn heeft precies de kromming van een bladnerf.
+2 hert Gras/Licht Lootje Twijstel Zonhert|Staat zo stil dat vogels op zijn kop landen.|Aan zijn eerste gewei groeien knoppen die met de seizoenen verkleuren.|Spiegelt zonlicht tussen de takken van zijn gewei en verlicht zo de bosbodem.
+2 mot Insect/Geest Spinsel Zijm Schimmot|Spant een bijna onzichtbare draad tussen twee varens.|Hangt in een doorschijnende mantel onder een tak. Bij maanlicht beweegt alleen zijn schaduw.|Zijn vleugels laten een afdruk in de mist achter. Achtervolgers volgen vaak het verkeerde spoor.
+3 ram Steen/Vecht Grintje Stootram Kliphoorn|Test losse stenen met zijn voorhoef voordat hij springt.|Slijpt zijn horens langs de wand van de groeve.|Breekt met één kopstoot een veilige richel uit een steile wand. De kudde volgt zijn voetsporen.
+3 hagedis Aarde/Steen Leemlik Schalisk Gneisaar|Likjes klei helpen hem vocht vast te houden.|Werpt zijn schubben af in flinterdunne platen.|Zijn rug lijkt op een stapel gesteentelagen. Aan de strepen is zijn leeftijd af te lezen.
+3 krab Staal/Steen Klemmi Ertsknip IJzerklauw|Klemt zich bij trillingen vast aan een rots.|Sorteert erts met zijn magnetische scharen.|Hamert twee verschillende metalen samen. Zijn nest klinkt bij elke stap als een klok.
+4 vleer Duister/Wind Pieps Sonaril Holwiek|Vindt de mijningang aan de echo van één piep.|Kan het verschil horen tussen een holle muur en een volle ertsgang.|Leidt de kolonie in volslagen duisternis. De zachte rand van zijn vleugels dempt alle bijgeluiden.
+4 bol Staal/Bliksem Boutel Spoelix Dynamoer|Verzamelt verloren bouten bij oude rails.|Wikkelt koperdraad om zijn lijf en trekt kleine spijkers aan.|Een draai om zijn as wekt genoeg stroom op om een mijnlamp uren te laten branden.
+4 spook Geest/Steen Flonki Kwartsiel Prismara|Kijkt door een barst in een kristal naar voorbijgangers.|Laat zijn stem uit meerdere kristallen tegelijk klinken.|Splijt zijn spiegelbeeld in zeven kleuren. Alleen de echte vorm weerkaatst het licht van een lamp.
+5 kikker Water/Gif Plopad Blaasbek Venbul|Verstopt zich onder een luchtbel in het kroos.|Zijn felgekleurde keelzak waarschuwt vogels voor zijn bittere smaak.|Door diep te kwaken laat hij het hele ven trillen. Kleine insecten vallen zo van het riet.
+5 plant Gras/Gif Krooski Kelkrik Vangkelk|Drijft op een enkel rond blad en leeft van stuifmeel.|Lokt muggen met een zoete geur uit zijn kelk.|Sluit zijn bladeren zodra twee voelharen tegelijk bewegen. Regen kan hem daardoor niet misleiden.
+5 spook Geest/Licht Dwaali Moerlicht Nevellier|Danst vlak boven het water als de mist optrekt.|Maakt tientallen lichtpuntjes die samen op een brug lijken.|Bewaakt de oudste vlonder. Wie rustig wacht ziet zijn lichtjes het veilige pad markeren.
+6 kat Normaal/Staal Sporre Railynx Wisselkat|Warmt zijn poten op de rails na de laatste tram.|Zijn snorharen voelen de trilling van verre wielen.|Houdt de wissels vrij van kiezelstenen. De machinisten herkennen hem aan zijn zilveren staart.
+6 vogel Wind/Water Ziltje Kustwiek Stormstern|Pikt zoutkristallen van de houten palen langs de kust.|Laat schelpen op rotsen vallen om ze te openen.|Vliegt recht door een stormfront. Zijn gevorkte staart stuurt elke vleugel afzonderlijk bij.
+6 muis Bliksem/Staal Kabelt Klinkvolt Mastmarter|Schuilt bij warme aansluitkasten.|Klautert langs kabels zonder de grond aan te raken.|Leidt overtollige spanning naar een aardpen. Na onweer gloeien zijn strepen nog uren na.
+7 vos Aarde/Wind Duinip Zandvos Siroxel|Graafsporen verdwijnen onder zijn pluimstaart.|Draait zijn grote oren onafhankelijk om kevers onder het zand te horen.|Rent met de wind mee over steile duinen. Zijn brede voetzolen zakken nauwelijks weg.
+7 slak Steen/Water Schulpje Wadslak Getijhuis|Verhuist bij elk hoogwater naar een grotere schelp.|Sluit zijn huis af met een deurtje van aangespoeld hout.|Draagt een kleine getijdenpoel op zijn rug. Piepkleine zeedieren reizen gratis mee.
+7 plant Gras/Aarde Stekli Duinroos Helmstek|Vangt ochtenddauw op de punten van zijn stekels.|Kleurt roze zodra de wortels zoet water raken.|Verankert losse duinen met een wortelnet. Zijn bloemen openen alleen bij weinig wind.
+8 vin Water/Staal Splinvin Zilverrug Rifsabel|Een zilveren streep houdt de school bijeen.|Schuurt doffe schubben langs het koraal tot ze glanzen.|Snijdt met zijn kopvin door drijvend wier. De rest van de school volgt in zijn kielzog.
+8 krab Water/Vecht Schuimknip Rifbokser Koraalklem|Blaast schuim om zijn zachte scharen.|Tikt ritmisch op lege schelpen om een rivaal uit te dagen.|Zijn snelle stoot veroorzaakt een knallende luchtbel. Zelfs op afstand wijken jagers uit.
+8 kwal Water/Licht Belio Lampella Diepglans|Drijft als een glazen bel tussen de rifvissen.|Laat licht langs zijn tentakels lopen om plankton te lokken.|Dimt zijn licht aan de oppervlakte en schittert in de diepte als een omgekeerde sterrenhemel.
+9 rog Water/Aarde Vlekrog Plaatvin Zandmantel|Begraaft zich tot alleen de ogen zichtbaar zijn.|Golft over de zandbank en legt verborgen schelpen bloot.|Een deken van zand volgt zijn vleugels. Onder die sluier verplaatst hij zijn jongen.
+9 vogel Water/Wind Waadje Stapreig Ebkoning|Oefent zijn evenwicht op één poot.|Wacht tot de laatste golf terugtrekt voor hij toeslaat.|Leest de stand van het water aan de kleur van het slib en vertrekt ruim voor de vloed.
+9 slak Water/Gif Sponsel Pekelslak Brakora|Filtert eetbare deeltjes uit brak water.|Een paarse slijmlaag beschermt zijn huid tegen zout.|Zijn huis zit vol kleine openingen die bij eb een laag fluitconcert laten horen.
+10 vin Water/Bliksem Ritsaal Schokaal Dondervin|Schiet in korte rukjes langs de veerboot.|Voelt met stroompjes de omtrek van een scheepsromp.|Eén zwiep van zijn staart verlicht het water onder de hele aanlegsteiger.
+10 bol Staal/Water Boeikel Ketron Ankerbol|Dobbert aan een los stukje ketting.|Houdt zijn positie door zich aan rotsen vast te haken.|Is zwaar genoeg om een kleine boot op zijn plaats te houden en licht genoeg om zelf te drijven.
+10 draak Water/Draak Schubli Golfkam Kielvorst|Slaapt in de boeggolf van langzame schepen.|Zijn hoge kam breekt golven die van opzij komen.|Volgt de vaste veerdienst tot ver buiten zicht van land. Een trage staartslag houdt hem uren op koers.
+11 slang Aarde/Gif Sissel Oaseadder Zandkroon|Laat een kringetje achter rond zijn schuilplaats.|Koelt zijn buik op vochtige stenen aan de waterkant.|Spreidt een brede halskraag die op wuivende palmbladeren lijkt.
+11 kever Insect/Aarde Korrelik Mestrol Scarazon|Duwt een zandkorrel van schaduw naar schaduw.|Rolt voedsel in een harde schaal van opgedroogde leem.|Oriënteert zich op de zon. Zijn gouden dekschilden reflecteren de middagwarmte.
+11 kat Vuur/Aarde Gloeipoot Hittekat Miralynx|Slaapt in het warme zand naast de oase.|Slaat warmte op in de donkere punten van zijn oren.|Verhit de lucht om zijn lichaam tot er een tweede silhouet boven de horizon verschijnt.
+12 ram Steen/Staal Bokit Kabelbok Topbreker|Klimt over de stenen onder de berglift.|Zijn hoeven grijpen zelfs op gladde stalen balken.|Kent elke veilige richel van de berg. Met een harde hoefslag waarschuwt hij voor vallend gesteente.
+12 uil Wind/Licht Oogje Verrekijk Hooguil|Draait zijn hoofd mee met de cabines.|Ziet vanaf de top een bes op de bodem van het dal.|Zijn ogen passen zich onafhankelijk aan zon en schaduw aan. Zo bewaakt hij beide bergflanken.
+12 muis Aarde/Vecht Graver Tunnelmol Bergvuist|Draagt losse aarde in brede wangzakken.|Stut zijn gangen met precies passende stenen.|Graafarmen met eeltplaten banen een weg door puin. Berggidsen zoeken na een instorting naar zijn sporen.
+13 vos IJs/Geest Rijplo Sluiprijp Poolsluier|Laat rijp achter op het mos bij de ijsgrot.|Beweegt geruisloos door gangen vol krakend ijs.|Vouwt zijn staart over zijn rug en verdwijnt bijna volledig tegen de bevroren wanden.
+13 beer IJs/Vecht Snuitijs Sneeuwklauw Gletsjerbeer|Glijdt op zijn buik naar bevroren poelen.|Breekt met beide voorpoten een rond gat in het ijs.|Zijn vacht houdt lucht vast. Zelfs na een duik onder de gletsjer blijft de onderlaag droog.
+13 vleer IJs/Wind Trilvlok IJsfluit Vorstvlerk|Klemt zich vast aan korte ijspegels.|Fluit op de toon van een trillende ijswand.|Detecteert scheuren diep onder het ijs en vliegt weg voordat de eerste brokken vallen.
+14 hagedis Vuur/Steen Sintik Magmok Smeltkam|Zoekt warme spleten tussen gestolde lavablokken.|De kam op zijn rug kleurt wit vlak voor een uitbarsting.|Koelt vloeibaar gesteente op zijn flanken tot een nieuw pantser.
+14 slang Vuur/Aarde Aslint Koolslang Kernspiraal|Laat een gloeiend spoor in de as achter.|Rolt zich op rond stenen om warmte te bewaren.|Bepaalt aan de temperatuur van zijn buik waar de lavastroom het dunst is.
+14 spook Vuur/Geest Pitjel Roetlicht Ovenziel|Woont in het laatste kooltje van een uitgedoofd vuur.|Verstopt zijn vlam in een wolk van roet.|Voedt zich met de warmte van vergeten smeltovens. Bij zonsopkomst blijft alleen een hoopje as over.
+15 vogel Vuur/Wind Roetmus Aswiek Kratergier|Baadt in fijne vulkaanas om zijn veren schoon te houden.|Stijgt zonder vleugelslag op boven een hete spleet.|Cirkelt dagenlang boven de krater en volgt de gloed van nieuwe lavastromen.
+15 bol Steen/Vuur Puimel Basalton Obsidron|Zijn poreuze huid maakt hem verrassend licht.|Laat hete lucht ontsnappen via zes kleine openingen.|De glasachtige buitenlaag breekt af in scherpe schilfers. Nieuwe lagen groeien vanuit zijn hete kern.
+15 ram Vuur/Vecht Koolbok Vlamram Smidshoorn|Stoot tegen stenen om vonken te maken.|Zijn horens gloeien tijdens het rennen oranje op.|Smeedt los erts met ritmische kopstoten tot een beschermende plaat.
+16 hert Licht/Geest Sterlit Nachtree Astrahert|Vangt het laatste avondlicht in zijn oren.|De stippen op zijn rug volgen de stand van de sterren.|Zijn gewei tekent een sterrenkaart in de lucht. Reizigers gebruiken die om het noorden te vinden.
+16 draak Draak/Wind Klimdra Wervelkam Hemelrug|Klemt zijn staart om een veilige rotspunt.|Test jonge vleugels in de wind langs de bergkam.|Vliegt boven de wolken en laat zich langs een warme luchtstroom terugzakken naar zijn nest.
+16 kever Staal/Duister Pantor Nachtstaal Schildnacht|Zijn zwarte dekschilden nemen licht op.|Vouwt zijn poten in en lijkt dan op een stuk ijzererts.|Zijn spiegelgladde schild weerkaatst alleen sterrenlicht. Daardoor herkennen soortgenoten elkaar in de nacht.
+17 kwal Geest/Water Droompol Diepwaas Spooktij|Lijkt op een losgeraakte druppel maanlicht.|Drijft tegen de stroom in naar stille baaien.|Zijn doorschijnende armen vormen een kring waarin het water volkomen stilvalt.
+17 rog Water/Licht Straalrog Glanszeil Sterrenrog|Vangt licht op de witte rand van zijn vinnen.|Springt vlak voor zonsopkomst boven het oppervlak.|Zijn onderzijde lijkt vanuit de diepte op een nachtelijke hemel met bewegende sterren.
+17 mot Insect/Wind Zeedons Zoutmot Passaatzij|Rust op drijvende bladeren tot de wind opsteekt.|Een laagje was houdt zout water van zijn vleugels.|Steekt de open zee over aan een draad die de hoogste luchtstroom vangt.
+18 plant Gras/Water Pitpalm Palmkelk Lagunabloem|Ontkiemt in een aangespoelde vrucht.|Slaat regenwater op tussen overlappende bladeren.|Een grote bloem draait mee met de zon en biedt kleine eilandbewoners de hele dag schaduw.
+18 draak Draak/Licht Dagra Solschub Dageraadwyrm|Zijn eerste schub valt uit bij het eerste ochtendlicht.|Draagt een gouden lijn van kop tot staart.|Verschijnt boven de baai zodra de eerste zonnestraal het rif raakt. Zijn roep klinkt als twee stemmen.
+18 kikker Water/Gras Bladteen Lianapad Woudkwaker|Kleeft met vochtige tenen aan de onderkant van een blad.|Slingert met een lange tong tussen twee lianen.|Maakt een waterbekken van opgerolde bladeren en verdedigt het tegen uitdroging.
+18 uil Wind/Licht Wolki|Zweeft op de zeebries boven de baai. Zijn ronde veren houden genoeg lucht vast om op het water te slapen.
+1 slak Water/Licht Parelspriet|Een doorzichtige schelp verraadt precies één gouden spiraal. Bij gevaar verdwijnt hij tussen glinsterende waterdruppels.
+2 vos Geest/Gras Hollewis|Bewoont de holte van een eeuwenoude els. Zijn staart lijkt op een gordijn van korstmos.
+3 hert Steen/Staal Marmerdam|Zijn witte gewei vertoont geen enkele breuklijn. Hij bezoekt de groeve om mineraalrijk gruis op te likken.
+4 mot Licht/Steen Kristalzijde|Elke vleugelslag verspreidt een wolkje kwartsstof. Mijnwerkers verwarren dat vaak met de schittering van erts.
+5 slang Gif/Geest Slikschim|Zwemt onder een laag eendenkroos zonder die te verstoren. Alleen een paarse kring verraadt waar hij bovenkomt.
+6 kat Bliksem/Wind Pluimpuls|Springt van paal naar paal langs de tramlijn. Zijn vacht gaat rechtop staan vlak voordat een tram passeert.
+7 kever Insect/Steen Barnstor|Bewaart een druppel versteende hars onder zijn schild. Door die lens lijkt elke zandkorrel reusachtig.
+8 kwal Water/Gif Gifsluier|Laat één paars draadje tussen het koraal hangen. De rest van zijn lichaam blijft glashelder.
+9 krab Aarde/Staal Messerschaar|Knipt dunne plakjes uit versteend zand en bouwt er een torentje van. Geen twee torens lijken op elkaar.
+10 vin Water/Duister Kielschaduw|Zwemt zo dicht onder de boot dat hij alleen tijdens een scherpe bocht zichtbaar wordt.
+11 plant Gras/Vuur Sintelroos|Ontvouwt haar kroon als het zand afkoelt. De wortels geven overdag verzamelde hitte langzaam af.
+12 vleer Wind/Bliksem Bliksemvlies|Met zijn vleugels meet hij de lading tussen twee liftmasten. Zijn roep klinkt als een korte elektrische tik.
+13 hert IJs/Licht Aurorree|In zijn gewei breekt een enkele lichtstraal in groene en paarse banen. Ondergronds oogt dat als poollicht.
+13 slak IJs/Staal Poolspiraal|Sluit zijn huis af met een spiegel van ijs. Zelfs van dichtbij lijkt hij op een bevroren steen.
+14 krab Vuur/Staal Gieterklauw|Schept gesmolten metaal in zijn holle schaar en giet er een nieuwe punt omheen.
+15 spook Duister/Vuur Nachtpit|Verbergt zijn blauwe vlam in de schaduw van een kraterwand. Zijn silhouet loopt soms een seconde achter.
+16 uil Licht/Duister Eclipsuil|Bij het knipperen wisselen zijn ogen van kleur. Met één oog volgt hij de sterren en met het andere de grond.
+17 draak Draak/Water Stroomlint|Vlecht twee tegengestelde zeestromen samen. Een smalle baan schuim markeert zijn route.
+18 vogel Wind/Vuur Ochtendgloed|Droogt zijn vleugels in het eerste zonlicht. Aan de punten lijkt het alsof de veren smeulen.
+18 beer Gras/Vecht Bamboest|Hakt met één poot een holle stengel doormidden. Het ritme van zijn slagen draagt ver over de baai.
+2 hert Gras/Geest Elzavor|Wachter van de wortels. Zijn afgeworpen gewei schiet wortel waar een bosbrand de bodem kaal heeft achtergelaten.
+4 bol Steen/Staal Ferronox|Wachter van de diepte. Zijn ijzeren ringen draaien tegen elkaar in en houden de druk op de mijngangen in evenwicht.
+8 rog Water/Wind Pelagora|Wachter van het rif. Wanneer haar vinnen de golven raken dooft het geraas van de branding tot aan de horizon.
+11 slang Aarde/Licht Solisara|Wachter van de bronnen. Waar haar schaduw het zand raakt, komt diep begraven water omhoog.
+13 draak IJs/Geest Cryoviel|Wachter van het eeuwige ijs. In zijn adem klinken de stemmen van reizigers die de berg lang geleden overstaken.
+15 ram Vuur/Steen Caldorak|Wachter van de krater. Zijn acht hoornringen gloeien één voor één op wanneer de druk onder de vulkaan stijgt.
+16 draak Licht/Draak Auralith|De eerste drager van het bakenlicht. In de kristallen langs zijn ruggengraat bewaart hij de kleur van iedere dageraad boven Lindeval.
+18 vogel Duister/Geest Vespravia|Bewaker van de laatste avond. Met uitgespreide vleugels trekt zij een stille schemering over de baai waarin zelfs de getijden een ogenblik rusten.
+`;
+
+// Per type: hoofdkleur, accentkleur en aanval.
+const typePalette = {
+  Gras: ['#56ad51', '#ffce54', 'Bladsnede'],
+  Vecht: ['#c46444', '#ffdea0', 'Vuistslag'],
+  Vuur: ['#e55332', '#ffce51', 'Vuurstoot'],
+  Aarde: ['#be7943', '#faca7a', 'Zandgolf'],
+  Water: ['#347dcc', '#65f3dc', 'Golfslag'],
+  Licht: ['#e5af37', '#fff7a4', 'Prismastraal'],
+  Wind: ['#63b5ae', '#f3ffe4', 'Windvlaag'],
+  Steen: ['#927469', '#f7b76a', 'Rotsworp'],
+  Normaal: ['#ae795a', '#f7deaf', 'Sprint'],
+  Bliksem: ['#e5ad28', '#7759bb', 'Vonksprong'],
+  Insect: ['#89af35', '#ff985e', 'Steek'],
+  Geest: ['#7454a9', '#82f8cf', 'Spooklicht'],
+  Staal: ['#68809c', '#b2f3ff', 'Staalstoot'],
+  Duister: ['#544874', '#f080ba', 'Nachtklauw'],
+  Gif: ['#a34ab2', '#cbea59', 'Gifnevel'],
+  Draak: ['#6154c1', '#ff9054', 'Drakenadem'],
+  IJs: ['#67bde6', '#e1fffc', 'IJsstraal'],
+};
+
+const rarityNames = ['Starter', 'Regulier', 'Moeilijk vindbaar', 'Sublegendarisch', 'Legendarisch'];
+
+const species = [null];
+const routeLevels = [5, 2, 7, 10, 14, 17, 21, 24, 28, 31, 35, 38, 42, 45, 49, 52, 56, 66, 73];
+
+for (const line of speciesSource.trim().split('\n')) {
+  const [head, ...lore] = line.split('|');
+  const [routeText, body, types, ...family] = head.split(' ');
+  const root = species.length;
+  const route = +routeText;
+  family.forEach((name, stage) => {
+    const id = species.length;
+    const group = id <= 9 ? 0 : id <= 172 ? 1 : id <= 192 ? 2 : id <= 198 ? 3 : 4;
+    let kind = types.split('/');
+    if (family.length > 1 && !stage) kind = kind.slice(0, 1);
+    const base = 26 + stage * 15 + [5, 0, 25, 48, 63][group] + (id === 172 ? 21 : 0);
+    const height = (2 + ((root * 17) % 9) + stage * 6 + (group > 1 ? (group - 1) * 7 : 0)) / 10;
+    const density = body === 'bol' || body === 'ram' ? 36 : body === 'spook' ? 0.8 : 5 + (root % 13);
+    species.push({
+      id,
+      name,
+      body,
+      route,
+      root,
+      stage,
+      group,
+      kind,
+      lore: lore[stage],
+      area: route ? 'Route ' + route + ' · ' + routeNames[route] : 'Veldstation · Lindedorp',
+      level: routeLevels[route] + [0, 0, 3, 7, 10][group] + stage * 2,
+      stats: [base + 16 + ((id * 13) % 21), base + ((id * 7) % 22), base + ((id * 17) % 20), base + ((id * 11) % 23)],
+      height,
+      weight: +(height * height * density).toFixed(1) || 0.1,
+      moves: [...kind.map(k => typePalette[k][2]), ['Schouderduw', 'Snelle tik', 'Kopstoot', 'Staartslag'][root % 4]],
+      next: stage + 1 < family.length ? (route ? routeLevels[route] + [5, 12][stage] : [16, 36][stage]) : 0,
+    });
+  });
+}
+const monsterLabel = id => String(id).padStart(3, '0') + ' · ' + species[id].name;
+
+const addOnce = (a, id) => {
+  if (!a.includes(id)) a.push(id);
+};
+
+function createMonster(id, level) {
+  const max = 12 + level * 3 + Math.floor(species[id].stats[0] / 3);
+  return { id, level, hp: max, max, xp: 0 };
+}
+
+function addMonster(p, e) {
+  addOnce(p.seen, e.id);
+  addOnce(p.caught, e.id);
+  (p.party.length < 6 ? p.party : p.box).push(e);
+  save();
+}
+
+function levelUp(p, mon) {
+  if (mon.level >= 100) return '';
+  const old = species[mon.id];
+  mon.level++;
+  mon.max += 3;
+  mon.hp = Math.min(mon.max, mon.hp + 3);
+  let msg = ' Niveau ' + mon.level + '.';
+  if (old.next && mon.level >= old.next) {
+    Object.assign(mon, createMonster(mon.id + 1, mon.level));
+    addOnce(p.seen, mon.id);
+    addOnce(p.caught, mon.id);
+    msg += ' ' + old.name + ' evolueert in ' + species[mon.id].name + '!';
+  }
+  return msg;
+}
+
+let battle = null;
+function pickEncounter(route, p) {
+  const champion = profile.elite === 5 && !demo;
+  const pool = species.filter(e => e && e.route === route && (champion || e.group < 3));
+  const roll = Math.random();
+  const group = roll < 0.008 ? 4 : roll < 0.028 ? 3 : roll < 0.078 ? 2 : 1;
+  let choices = pool.filter(e => e.group === group && !(group >= 3 && p.caught.includes(e.id)));
+  if (!choices.length) choices = pool.filter(e => e.group === 1);
+  const weighted = choices.flatMap(e => Array([7, 3, 1][e.stage]).fill(e));
+  return weighted[Math.floor(Math.random() * weighted.length)];
+}
+const inHabitat = () => roomIndex < 0 && zone >= 11 && 'hqr'.includes(tiles[playerY]?.[playerX] || '!');
+function tryEncounter(manual = false) {
+  if (!inHabitat()) return false;
+  const p = activeProfile();
+  if (!p.party.length) {
+    if (manual) showMessage('Kies eerst je starter bij Mees in het veldstation van Lindedorp.');
+    return false;
+  }
+  if (!manual && (!p.wild || Math.random() > 0.13)) return false;
+  const ally = p.party.find(o => o.hp > 0);
+  if (!ally) {
+    if (manual) showMessage('Je team heeft verzorging nodig. Bezoek Isa of gebruik je tas.');
+    return false;
+  }
+  const e = pickEncounter(routeNo(zone), p);
+  addOnce(p.seen, e.id);
+  save();
+  battle = {
+    p,
+    ally,
+    foe: createMonster(e.id, e.level + Math.floor(Math.random() * 3)),
+    msg: 'Een wilde ' + e.name + '!',
+    ended: false,
+  };
+  openMenu('Wild duel');
+  return true;
+}
+
+/* 8. Monstertekeningen ===================================================== */
+
+const artCache = new Map();
+
+function shade(c, n) {
+  return (
+    '#' +
+    [1, 3, 5]
+      .map(i =>
+        Math.max(0, Math.min(255, parseInt(c.slice(i, i + 2), 16) + n))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
+function monsterArt(id,back=false,mini=false,frame=0){
+const key=[id,back,mini,frame].join()
+if(artCache.has(key))return artCache.get(key)
+const {body:b,kind:k,stage,group,root:r}=species[id],L=group>=3,t=group>=2?2:stage,v=(r*17+Math.floor(r/3))%7
+const colors={Gras:'42be66',Vuur:'ff532c',Water:'239def',Licht:'ffca46',Bliksem:'ffbf14',Wind:'66d5cb',Steen:'938493',Aarde:'cc7743',Normaal:'da976f',Draak:'7557e6',IJs:'72e2fc',Staal:'7194b1',Gif:'bd49c8',Geest:'9955e0',Insect:'a0cd35',Duister:'504073',Vecht:'ce3e46'}
+const C=shade('#'+colors[k[0]],v*5-15),D=shade(C,-61),A='#'+colors[k[1]||({Gras:'Licht',Vuur:'Licht',Water:'IJs',Wind:'Water',Steen:'Aarde',Insect:'Gras'}[k[0]]||'Licht')],W='#fff1cb',G='#ffbb32',K='#201932',R='#ff6780',H=shade(C,58),Z='#ffffff'
+const N=180,q=document.createElement('canvas');q.width=q.height=N
+const c=q.getContext('2d');c.translate(90,90);c.lineJoin='round';c.lineCap='round'
+function paint(f,y,h,o){
+if(o){c.lineWidth=2.3;c.strokeStyle=K;c.stroke()}
+if(f===K||f===Z)c.fillStyle=f
+else{
+let g=c.createLinearGradient(-h*.17,y,h*.17,y+h)
+for(let [s,n] of [[0,52],[.19,40],[.2,0],[.64,0],[.65,-40],[.88,-40],[.89,-64]])g.addColorStop(s,shade(f,n))
+c.fillStyle=g}
+c.fill()}
+function E(f,x,y,w,h=w,o=true,a=0){c.beginPath();c.ellipse(x,y,w,h,a,0,7);paint(f,y-h,h*2,o)}
+function P(f,...p){c.beginPath();let y=99,m=-99;for(let i=0;i<p.length;i+=2){c.lineTo(p[i],p[i+1]);y=Math.min(y,p[i+1]);m=Math.max(m,p[i+1])}c.closePath();paint(f,y,m-y,true)}
+function line(f,w,...p){c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.lineWidth=w;c.strokeStyle=f;c.stroke()}
+function tube(f,w,...p){line(K,w+2.6,...p);line(f,w,...p);line(shade(f,42),w*.22,...p.map((a,i)=>i%2?a-w*.26:a))}
+function both(fn){for(let s of [-1,1])fn(s)}
+function gem(f,x,y,w,h=w){P(f,x-w,y,x,y-h,x+w,y,x,y+h);line(Z,1.3,x-w*.5,y,x,y-h*.6)}
+function blade(f,x,y,u,j,w){let dx=u-x,dy=j-y,d=Math.hypot(dx,dy)||1,a=w*dy/d,z=-w*dx/d
+P(f,x,y,x+dx*.42+a,y+dy*.42+z,u,j,x+dx*.34-a,y+dy*.34-z);line(shade(f,65),1.6,x,y,x+dx*.73,y+dy*.73)}
+function fire(x,y,h){P('#f33821',x-6,y,x-9,y-h*.55,x-4,y-h*.4,x+2,y-h,x+4,y-h*.45,x+9,y-h*.68,x+6,y,x,y+3);blade(G,x,y+1,x+1,y-h*.64,4)}
+function wing(s,x,y,n){
+let u=x+s*n
+if(b==='mot'){E(C,x+s*n*.55,y-12,n*.34,n*.66,true,s*.76);E(A,x+s*n*.48,y+11,11,14,true,-s*.6);E(D,x+s*n*.72,y-17,7);gem(W,x+s*n*.72,y-17,4);return}
+if(['vleer','draak','rog'].includes(b)){P(D,x,y,u,y-n*.75,u-s*4,y-4,u+s*3,y+10,u-s*12,y+6,x+s*10,y+16);for(let i=0;i<3;i++)blade(i===1?A:C,x,y,u-s*i*8,y-n*.75+i*17,5);return}
+for(let i=3;i>=0;i--)blade(i===3?A:i===0?H:C,x,y+5,u-s*i*4,y-n*.76+i*10,5.7)
+E(C,x+s*6,y,9,10);gem(A,x+s*7,y,4,6)}
+function eye(x,y,w=3,h=5,s=1){
+E(K,x,y,w+1,h+1,false);E(Z,x,y,w,h,false);E(K,x-.6,y,w*.77,h,false);E(A,x-.5,y+h*.54,w*.63,h*.32,false);E(Z,x-1,y-h*.52,1.35,1.35,false)
+if(t===2)line(K,2.4,x-s*w-1,y-h+2,x+s*(w+2),y-h-2)}
+function crown(x,y){
+if(k[0]==='Vuur')fire(x,y,12+t*6)
+else if(b==='plant'){for(let i=0;i<6;i++)E(i%2?A:H,x+Math.cos(i*1.047)*9,y+Math.sin(i*1.047)*8,6,6);E(G,x,y,6)}
+else for(let i=-t;i<=t;i++)blade(i%2?C:A,x+i*4,y,x+i*10+v-2,y-9-t*5+Math.abs(i)*4,4)}
+if(L){
+c.beginPath();c.arc(0,-6,32,0,7);c.strokeStyle=A;c.lineWidth=1.6;c.stroke()
+for(let i=0;i<8;i++)gem(i%2?A:G,Math.cos(i*.7854)*33,-6+Math.sin(i*.7854)*33,3,5)}
+let x=-4,y=-6-t*3,w=14-t+v%3,h=12-t
+let quad=['hert','ram','vos','kat','beer','hagedis','draak'].includes(b),bird=['uil','vogel'].includes(b)
+if(quad){x=-13-t*2;y=b==='hagedis'?4:b==='hert'?-10-t*4:-4-t*3}
+if(['vin','rog'].includes(b)){
+let n=26+4*t
+tube(C,10,5,4,n,-4,n+3,-11)
+both(s=>blade(A,n,-9,n+10+s*8,-18+s*11,6+t))
+if(b==='rog')both(s=>wing(s,0,0,n+8))
+else for(let i=0;i<=t;i++)blade(i%2?A:C,-4+i*8,-6,5+i*10,-22-t*4+i*5,7)
+E(C,0,1,21+t*2,13+t)
+E(W,-4,7,16,6,false)
+if(!back){eye(-13,-1,3.8,5);line(K,1.5,-21,4,-17,5,-14,4)}
+for(let i=0;i<t+2;i++)E(A,i*4,-5+i%2*3,1.6,1.6,false)
+if(t)for(let i=0;i<t;i++)blade(i?A:H,6+i*5,6,12+i*9,13+t*3,4)
+if(b==='vin')blade(C,0,3,14,16+t*4,6)
+}else if(['bol','kwal','krab'].includes(b)){
+if(b==='kwal')for(let i=-2-t;i<=2+t;i++)tube(i%2?A:C,4,i*4,0,i*5+4,12,i*5-2,21,i*5+3,28-i%3*3)
+if(b==='krab')both(s=>{for(let i=0;i<3;i++)tube(D,4,s*9,6,s*(18+i*4),8-i*4,s*(21+i*4),17-i*4)
+tube(A,6,s*10,3,s*25,-8);let u=s*27;E(C,u,-12,9+t*2,9+t);both(j=>blade(A,u+j*5,-13,u+j*6,-27-t*4,5))})
+if(b==='bol')both(s=>{E(D,s*11,17,7,5);gem(A,s*23,3,6+t,9+t);if(L){c.beginPath();c.ellipse(0,0,42,12,s*.45,0,7);c.strokeStyle=G;c.lineWidth=3;c.stroke()}})
+if(t)crown(0,-12)
+E(C,0,0,17+t*2,14+t*2)
+if(!back){E(K,-3,2,13,6);both(s=>eye(-3+s*7,2,2.7,3.8,s))}
+gem(A,back?2:-3,back?0:-9,back?8:4,back?11:5)
+if(b==='kwal')both(s=>E(H,s*12,-6,3,2,false))
+}else{
+function tail(){
+if(b==='slang'){E(D,1,18,21,8);tube(C,11,-9,16,16,13,25,5,24,-6);gem(A,24,-8,5,8);return}
+if(b==='slak'){E(A,10,0,17+t*2);for(let i=0;i<3;i++)E(i%2?A:D,11+i,1,13-i*4);return}
+if(!quad&&b!=='muis')return
+if(b==='vos'){for(let i=0;i<=t;i++){blade(C,9,12,31+i*5,-23+i*14,10);blade(W,24+i*4,-10+i*11,31+i*5,-23+i*14,5)}return}
+if(b==='beer'||b==='ram'||b==='hert'){E(W,20,4,5);return}
+if(k[0]==='Bliksem'){P(G,10,12,30,3,23,-4,38,-16,27,-22,14,-4,21,2);return}
+tube(C,b==='hagedis'?10:6,10,11,25,15,34,6,32,-7)
+if(k[0]==='Vuur')fire(32,-7,16+t*5);else gem(A,32,-8,4,7)}
+if(!back||b==='slang')tail()
+if(['vleer','mot','rog'].includes(b)||b==='draak'&&t||bird&&(t===2||b==='vogel'))both(s=>wing(s,0,2,26+t*6+(L?10:0)))
+if(b==='spook')P(C,-12,6,12,3,18,19,29,12,21,27,3,25,-9,19)
+else if(b==='slak')E(C,0,17,23,6)
+else if(b==='slang')tube(C,15,-9,16,3,8,x,y)
+else if(b==='plant')both(s=>blade(C,0,20,s*24,6,8))
+else if(!['vleer','mot'].includes(b)){
+for(let i=0;i<(quad?4:2);i++){let u=quad?[-13,9,-7,16][i]:i?9:-9,j=(i<2&&quad?19:22)+t*2
+if(b==='kikker'||b==='haas')E(C,u*1.5,15,8,9)
+tube(bird?G:i<2&&quad?D:C,bird?4:7,u,10,u+2,j)
+E(bird?G:b==='hert'?K:W,u,j,6,3.6)}}
+if(!['slak','slang'].includes(b)){
+E(C,quad?3:0,7,quad?17+t*2:b==='mot'?6:12+t,quad?11+t:14+t)
+if(!back&&!quad){E(W,-3,10,b==='mot'?4:8,10,false);if(t)gem(A,-3,8,4,5)}
+if(quad)for(let i=0;i<=t;i++)blade(i%2?D:A,1+i*6,7,5+i*6,-6-(b==='draak'||b==='hagedis'?t*5:0),3.6)}
+if(b==='slak'){x=-15;y=5}
+if(b==='kever')both(s=>{for(let i=0;i<3;i++)tube(K,3,s*8,6+i*4,s*19,i*7,s*22,i*7+6);E(C,s*7,9,7,12);E(A,s*8,11,4)})
+if(['haas','muis','spook','plant','uil','kikker','beer'].includes(b))both(s=>{
+if(b==='uil'&&t<2)wing(s,s*7,5,11+t*4)
+else if(b==='plant')blade(A,s*6,9,s*22,-4,6)
+else {E(C,s*12,10,5+t,8,true,-s*.43);E(b==='haas'?A:W,s*14,15,5+t,4)}})
+if(quad){
+tube(C,15,-5,9,x+4,y+3)
+if(b==='hert'||b==='draak'||b==='ram'||b==='vos')for(let i=0;i<3;i++)blade(i===1?A:W,x+5,y+5+i*3,x+14+i*2,y+9+i*4,4)
+if(L)for(let i=0;i<4;i++)gem(i%2?A:H,1+i*5,1-i%2*4,4,8+i%2*3)
+}
+if(b==='slak')tube(C,10,x,13,x,6)
+if(b==='vogel')for(let i=0;i<3;i++)blade(i===1?A:C,4,14,9+i*6,27+t*5-i*3,4)
+if(b==='spook')both(s=>fire(s*19,7,9+t*3))
+if(b==='hagedis')for(let i=0;i<4;i++)blade(A,x-7+i*6,y-6,x-5+i*6,y-14-t*3,4)
+function head(){
+both(s=>{
+let u=x+s*(w-4),j=y-h+4
+if(b==='haas'){blade(C,u,j+3,u+s*(8+t*4),j-25-t*5,7);blade(A,u,j,u+s*(7+t*3),j-19-t*4,3.5)}
+if(['kat','vos','vleer','uil','draak','spook'].includes(b)){let a=u+s*(6+v%4+t*2),d=j-10-t*4
+P(C,u-s*8,j+2,a,d,u+s*4,j+8);blade(b==='uil'?G:A,u,j+3,a-s*2,d+4,3)}
+if(['beer','muis'].includes(b)){E(C,u,j,b==='beer'?6:9);E(b==='beer'?W:R,u,j,4)}
+if(['slak','mot','kever'].includes(b)){line(K,2,u,j,u+s*6,j-11);E(A,u+s*6,j-11,3)}
+if(b==='hert'){tube(A,4,u,j,u+s*6,j-9,u+s*8,j-16-t*6);for(let i=0;i<=t;i++)tube(A,3,u+s*6,j-7-i*6,u+s*(13+i*2),j-12-i*7);blade(C,u,j+4,u+s*14,j,4)}
+if(b==='slang'&&t)blade(A,x,y+10,x+s*(17+t*3),y-13,9)
+if(t&&['vos','vogel','draak','haas','kat','uil'].includes(b))blade(A,x,y+6,x+s*(w+8),y+1,6)
+})
+if(bird||['plant','hagedis','spook','draak'].includes(b)||t&&b==='kikker')crown(x,y-h+3)
+if(b==='kever')blade(A,x,y,x-4,y-21-t*7,5)
+E(C,x,y,w,h)
+if(b==='ram')both(s=>{let u=x+s*w;E(A,u,y-5,7+t*2);E(D,u,y-4,4+t);E(G,u+s*2,y-3,3);for(let i=0;i<4;i++)line(K,1,u-6+i*4,y-10,u-5+i*4,y-13)})
+if(back){if(quad)tube(C,12,-5,8,x+4,y+4);for(let i=-1;i<=1;i++)blade(i?D:A,x+i*5,y-4,x+i*7,y+6-Math.abs(i)*3,3);return}
+let m=x-3
+if(b==='vos'||b==='vleer'||b==='kat')both(s=>blade(b==='vos'?W:D,m+s*2,y+2,m+s*15,y-4,4))
+if(b==='uil')both(s=>E(W,m+s*6,y,7,8,false))
+if(!bird&&!['spook','mot','kever'].includes(b))E(W,m,y+5,b==='hagedis'?12:8,5,false)
+both(s=>{let u=m+s*6,j=y-(b==='kikker'?8:1)
+if(b==='kikker')E(C,u,j,6)
+eye(u,j,b==='uil'||b==='kikker'?4:3,5-t*.45,s)
+if(!t)E(R,u+s*2,y+5,2,1,false)})
+if(['draak','ram','hert','beer','hagedis'].includes(b)){
+E(b==='hagedis'?H:W,m-2,y+6,b==='hagedis'?12:8,5)
+both(s=>E(K,m-3+s*3,y+5,1,1,false))
+line(K,1,m-8,y+8,m,y+9,m+3,y+7)
+if(t&&['draak','hagedis','beer'].includes(b))both(s=>P(Z,m-2+s*5,y+8,m-1+s*5,y+11,m+s*5,y+8))
+}else if(bird)P(G,m-4,y+3,m,y+1,m+4,y+3,m-1,y+8)
+else if(['kat','vos','beer','muis','haas','hert','ram'].includes(b)){E(K,m,y+4,2.4,1.5,false);line(K,1,m-3,y+7,m,y+6,m+2,y+7)}
+else line(K,1.5,m-5,y+5,m,y+6,m+5,y+4)
+if(t&&b!=='kever')gem(A,m,y-7,2.6,3.3)}
+head()
+if(back&&b!=='slang')tail()
+if(back&&!quad&&!['slak','slang'].includes(b))gem(A,1,11,5,6)
+}
+let data=c.getImageData(0,0,N,N),p=data.data,l=N,u=N,j=0,d=0
+for(let i=0;i<N*N;i++){let a=i*4+3;if(p[a]<120){p[a]=0;continue}p[a]=255;let X=i%N,Y=i/N|0;l=Math.min(l,X);j=Math.max(j,X);u=Math.min(u,Y);d=Math.max(d,Y)}
+c.putImageData(data,0,0)
+const out=document.createElement('canvas'),S=mini?16:96;out.width=out.height=S
+const g=out.getContext('2d'),scale=(mini?16:L?94:group===2?86:64+t*11)/Math.max(j-l+1,d-u+1)
+g.imageSmoothingEnabled=mini;g.translate(S/2,S/2);if(back)g.scale(-1,1)
+let a=Math.round((j-l+1)*scale),h2=Math.round((d-u+1)*scale)
+g.drawImage(q,l,u,j-l+1,d-u+1,-Math.floor(a/2),-Math.floor(h2/2)+(mini?0:Math.floor((S-h2)*.24)),a,h2)
+artCache.set(key,out);return out
+}
+function showMonster(el, id, back = false, mini = false, cls = 'creature') {
+  const c = addElement(el, 'canvas', '', cls),
+    src = monsterArt(id, back, mini);
+  c.width = c.height = src.width;
+  c.getContext('2d').drawImage(src, 0, 0);
+  return c;
+}
+
+/* 9. Personages ============================================================ */
+
+const cast = new Map();
+const swatches = '#38876b #99543e #734480 #3875aa #258893 #ae682b #5994b2 #c34d39 #44598a #af4565 #687b40 #735945'.split(' ');
+const hairColors = '#543127 #da8745 #313049 #83503c #edd592 #704062 #3a5054 #a44432 #456684 #b9ccdc #262236'.split(' ');
+const skinTones = ['#ffc490', '#df945f', '#ab6547', '#ffd5ad', '#8c513b', '#e8a474'];
+
+const hairStyles = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 3, 2, 1, 8, 7, 0, 1, 2, 3, 4, 5, 6];
+
+function addCharacter(key, name, job, group, look, coat, accent, quote) {
+  const n = cast.size;
+  cast.set(key, {
+    key,
+    name,
+    job,
+    group,
+    look: look ?? n % 12,
+    coat: coat || swatches[n % 12],
+    accent: accent || ['#ffca56', '#d8f6dd', '#ff987e', '#b3def4', '#faf2ac'][n % 5],
+    skin: skinTones[(n * 5 + 3) % 6],
+    hair: hairColors[(n * 7 + 1) % 11],
+    n,
+    quote,
+  });
+}
+
+addCharacter('hero', profile.name, 'Reiziger', 'Bewoners', 0, '#287987', '#ffc24a');
+addCharacter('nurse', 'Isa', 'Verpleegkundige', 'Bewoners', 12, '#e65576', '#fff7ef');
+addCharacter('shop', 'Otis', 'Winkelier', 'Bewoners', 13, '#31619a', '#f7b347');
+[
+  ['Noor', 'Veldgids'],
+  ['Bram', 'Buurman'],
+  ['Fien', 'Bloemist'],
+  ['Mees', 'Onderzoeker'],
+  ['Mam', 'Thuis'],
+  ['Lina', 'Verkenner'],
+  ['Rens', 'Boswachter'],
+].forEach(([name, job], i) => addCharacter('home' + i, name, job, 'Bewoners'));
+
+const localNames =
+  'Linde Boris Cato Daan Elin Faro Gwen Hidde Ilse Jens Kiki Ludo Mira Noud Olaf Puck Quin Roos Sem Tess Udo Vera Wout Xena Yara Zef Amber Bo Cleo Dex'.split(
+    ' ',
+  );
+localNames.forEach((name, i) => {
+  const z = Math.floor(i / 3) + 1;
+  const k = i % 3;
+  const job = stops[z].name + ' · ' + ['Bewoner', 'Gids', 'Dorpsgenoot'][k];
+  addCharacter('local' + z + '_' + k, name, job, 'Bewoners', undefined, zoneColors[z]);
+});
+
+// Per gymleider: haarkleur, accentkleur en uitspraak.
+const leaderLooks = [
+  ['#803d2e', '#baff70', 'In mijn tuin wint wie geduld heeft.'],
+  ['#443035', '#f6b360', 'Elke rots heeft een breuklijn. Vind de mijne.'],
+  ['#b2a1ed', '#91ffe9', 'Je schaduw was hier al eerder.'],
+  ['#234269', '#7bf4ed', 'Je voelt de stroming pas als je tegen haar in gaat.'],
+  ['#f4dda7', '#fff4ba', 'Voel je de wind draaien? Nu!'],
+  ['#363041', '#ffda7c', 'Zelfs het zand onthoudt je voetstappen.'],
+  ['#e1f4ff', '#a2f6ff', 'Op dun ijs telt iedere stap.'],
+  ['#b63125', '#ffc444', 'Eén vonk is genoeg.'],
+];
+
+const gymTrainerNames =
+  'Ari Bente Cas Demi Ezra Fay Gijs Hana Idris Jet Kai Liv Mo Nisa Ot Pip Ravi Sara Tijn Uma Vince Wies Yan Zoë Asha Beau Cody Didi Enzo Finn Gaia Hugo Izzy Joep Kaya Lex'.split(
+    ' ',
+  );
+// Per gym: de plek van elke trainer.
+// prettier-ignore
+const gymSquads = [
+  [],
+  [[2, 10], [8, 7], [3, 8]],
+  [[4, 11], [8, 6], [2, 9]],
+  [[2, 7], [8, 7], [3, 11], [7, 11]],
+  [[2, 6], [8, 8], [3, 10], [8, 12]],
+  [[2, 10], [8, 8], [2, 6], [8, 11], [4, 9]],
+  [[2, 10], [8, 10], [4, 6], [6, 6], [2, 8]],
+  [[2, 8], [8, 7], [4, 10], [8, 11], [3, 9], [7, 6]],
+  [[2, 10], [8, 10], [4, 6], [6, 6], [2, 8], [8, 8]],
+];
+for (let z = 1; z <= 8; z++) {
+  const [hair, accent, quote] = leaderLooks[z - 1];
+  const job = 'Gym ' + z + ' · ' + gymTypes[z];
+  addCharacter('boss' + z, leaders[z], job, 'Gymleiders', 13 + z, zoneColors[z], accent, quote);
+  cast.get('boss' + z).hair = hair;
+  gymSquads[z].forEach((_, i) =>
+    addCharacter('gym' + z + '_' + i, gymTrainerNames.shift(), job, 'Gymtrainers', undefined, zoneColors[z]),
+  );
+}
+
+const routeTrainers =
+  'Pim Evi Mats Julia Teun Lotte Wes Aylin Niek Juna Mika Lynn Raf Nora Storm Isaak Lars Kaat Nova Meesje Amin Dina Sven Fenna Odin Livy Boaz Mae Guus Liva Rune Zola Levi Jade Ivo Suze'.split(
+    ' ',
+  );
+const routeJobs =
+  'Vogelaar Boswachter Klimmer Mijnwerker Rietloper Conducteur Duinloper Duiker Surfer Kapitein Spoorzoeker Berggids Schaatser Smid Vulkanoloog Sterrenkijker Zeiler Expeditieleider'.split(
+    ' ',
+  );
+const routeQuotes = [
+  'Ik heb de hele ochtend op deze plek getraind.',
+  'De volgende bocht is van mij!',
+  'Laat eens zien hoe je reageert onder druk.',
+  'Een kort duel voor je verdergaat?',
+  'Je bent ver gekomen. Heb je nog energie?',
+];
+routeTrainers.forEach((name, index) => {
+  const i = Math.floor(index / 2);
+  const j = index % 2;
+  addCharacter(
+    'route' + (i + 1) + '_' + j,
+    name,
+    routeJobs[i] + ' · Route ' + (i + 1),
+    'Routetrainers',
+    (i * 5 + j * 3) % 12,
+    swatches[(i + j * 3) % 12],
+    null,
+    routeQuotes[(i + j) % 5],
+  );
+});
+
+[
+  ['Elite 1 · Duister', '#563477', '#efafff', 'De stilte voor de aanval is mijn terrein.'],
+  ['Elite 2 · Staal', '#4c7080', '#c6efff', 'Mijn verdediging buigt niet.'],
+  ['Elite 3 · Gif', '#608939', '#d4ff68', 'Een kleine fout werkt lang door.'],
+  ['Elite 4 · Bliksem', '#3f4188', '#ffe045', 'Hou je mijn tempo bij?'],
+  ['Kampioen van Lindeval', '#84416d', '#ffdb63', 'Acht badges, vier overwinningen. Nog één duel.'],
+].forEach(([job, coat, accent, quote], i) =>
+  addCharacter('elite' + i, eliteNames[i], job, 'Sterrenkam', 22 + i, coat, accent, quote),
+);
+
+['Vex', 'Nyx', 'Kobalt', 'Sira', 'Rook', 'Mara', 'Silas'].forEach((name, i) => {
+  const boss = i === 6;
+  const commander = i === 4 || i === 5;
+  addCharacter(
+    'veil' + i,
+    name,
+    'Team Sluier · ' + (boss ? 'Leider' : commander ? 'Commandant' : 'Agent'),
+    'Team Sluier',
+    27 + i,
+    boss ? '#5c2140' : '#373650',
+    boss ? '#f9bb59' : commander ? '#fb6879' : '#ba85fa',
+    boss ? 'Zelfs zonder licht weet ik waar jij heen gaat.' : 'Dat baken blijft uit. Ga aan de kant.',
+  );
+});
+
+// Mensen die ergens in de weg staan
+addCharacter('captain', 'Joris', 'Kapitein van de Dageraad', 'Onderweg', 4, '#234269', '#ffca56');
+addCharacter('sailor', 'Mees-Jan', 'Matroos', 'Onderweg', 9, '#3875aa', '#fff6de');
+addCharacter('tourist0', 'Truus', 'Toerist', 'Onderweg', 7, '#af4565', '#faf2ac');
+addCharacter('tourist1', 'Henk', 'Toerist', 'Onderweg', 8, '#ae682b', '#d8f6dd');
+addCharacter('tourist2', 'Bep', 'Toerist', 'Onderweg', 3, '#687b40', '#ff987e');
+
+function lookOf(c) {
+  if (c.key !== 'hero') return c;
+  return { ...c, name: profile.name, coat: ['#287987', '#a3487a', '#ae7640', '#b64141'][profile.coat] };
+}
+
+// Wie er in de kamer staat waar je nu bent.
+function staffKey() {
+  if (roomIndex === 4) return 'nurse';
+  if (roomIndex === 3) return 'shop';
+  if (zone === 0) return ['home0', 'home3', 'home4'][roomIndex];
+  if (zone === 9 && roomIndex === 1) return 'elite' + Math.min(4, profile.elite);
+  return 'local' + zone + '_' + roomIndex;
+}
+
+/* 10. Menu's =============================================================== */
+
+let menuHistory = [];
+let currentPage = null;
+let previewId = 0; // Testvolger uit het DEV-menu
+
+function openMenu(name = 'Menu', arg = null, replace = false) {
+  releaseControls();
+  talk.hidden = true;
+  afterTalk = null;
+  if (panel.hidden) menuHistory = [];
+  else if (!replace) menuHistory.push({ ...currentPage, scroll: panelBody.scrollTop });
+  currentPage = { name, arg };
+  panel.hidden = false;
+  panelBody.replaceChildren();
+  panelBody.scrollTop = 0;
+  setHeading(name);
+  $('panel-back').style.visibility = menuHistory.length ? 'visible' : 'hidden';
+  $('test-banner').hidden = !demo;
+  menuPages[name](activeProfile(), arg);
+}
+function refreshMenu() {
+  const scroll = panelBody.scrollTop;
+  openMenu(currentPage.name, currentPage.arg, true);
+  panelBody.scrollTop = scroll;
+}
+function goBack() {
+  const page = menuHistory.pop();
+  if (!page) return closePanel();
+  openMenu(page.name, page.arg, true);
+  panelBody.scrollTop = page.scroll;
+}
+function closePanel() {
+  panel.hidden = true;
+  menuHistory = [];
+  document.activeElement?.blur();
+  requestDraw();
+}
+
+// Bouwstenen voor de menu's
+function setHeading(s) {
+  $('panel-title').textContent = s;
+}
+
+function addElement(el, tag, text = '', cls = '') {
+  const e = document.createElement(tag);
+  e.className = cls;
+  e.textContent = text;
+  el.append(e);
+  return e;
+}
+
+function addButton(el, s, fn, cls = '') {
+  const b = addElement(el, 'button', s, cls);
+  b.onclick = fn;
+  return b;
+}
+
+function addNote(s) {
+  return addElement(panelBody, 'p', s);
+}
+
+const addTitle = s => addElement(panelBody, 'h2', s);
+function addCard() {
+  return addElement(panelBody, 'div', '', 'card');
+}
+
+function addGrid(n = 2) {
+  const e = addElement(panelBody, 'div', '', 'grid');
+  e.style.gridTemplateColumns = 'repeat(' + n + ',minmax(0,1fr))';
+  return e;
+}
+
+function addWide(s, fn, cls = '') {
+  return addButton(panelBody, s, fn, 'wide ' + cls);
+}
+function addRow(fn) {
+  return addButton(panelBody, '', fn, 'row');
+}
+function addToggle(label, on, fn) {
+  const b = addButton(panelBody, '', fn, on ? 'toggle on' : 'toggle');
+  addElement(b, 'span', label);
+  addElement(b, 'b', on ? 'Aan' : 'Uit');
+}
+function addChoices(labels, values, current, change, columns = labels.length) {
+  const grid = addGrid(columns);
+  labels.forEach((s, i) => addButton(grid, s, () => change(values[i]), values[i] === current ? 'sel' : ''));
+  return grid;
+}
+function addHealth(el, mon) {
+  const bar = addElement(el, 'progress');
+  bar.max = mon.max;
+  bar.value = mon.hp;
+}
+function addMonsterRow(mon, fn) {
+  const b = addRow(fn);
+  showMonster(b, mon.id);
+  const box = addElement(b, 'div');
+  addElement(box, 'span', species[mon.id].name + ' · Lv. ' + mon.level);
+  addHealth(box, mon);
+  addElement(box, 'small', 'HP ' + mon.hp + ' / ' + mon.max);
+  return b;
+}
+function applySettings() {
+  document.querySelectorAll('.key').forEach(b => (b.style.opacity = profile.opacity / 100));
+  $('clock').hidden = !profile.clock;
+}
+
+const menuPages = {
+  Menu: homePage,
+  Team: teamPage,
+  Teamlid: memberPage,
+  Reserve: reservePage,
+  Wisselen: swapPage,
+  Monsterlog: logPage,
+  Veldgids: (p, id) => monsterSheet(id),
+  Tas: bagPage,
+  Winkel: shopPage,
+  Verzorgen: healPage,
+  Kaart: mapPage,
+  Gyms: gymsPage,
+  Personage: characterPage,
+  Instellingen: settingsPage,
+  'Opnieuw beginnen': resetPage,
+  'Starter kiezen': starterPage,
+  Starter: starterDetailPage,
+  'Wild duel': battlePage,
+  Duel: duelPage,
+  Gymproef: puzzlePage,
+  Testmenu: devPage,
+  Soortengids: speciesPage,
+  Personages: castPage,
+};
+
+function homePage(p) {
+  const goal = addCard();
+  goal.classList.add('goal');
+  addElement(goal, 'strong', 'Volgende doel');
+  addElement(goal, 'p', nextGoal().text);
+  const grid = addGrid();
+  grid.classList.add('fill');
+  for (const [name, info] of [
+    ['Team', p.party.length + ' / 6'],
+    ['Monsterlog', p.caught.length + ' / 200'],
+    ['Tas', p.cash + ' munten'],
+    ['Kaart', titleOf(zone)],
+    ['Gyms', profile.badges + ' / 8 badges'],
+    ['Personage', profile.name],
+    ['Instellingen', 'Besturing en weergave'],
+  ]) {
+    addElement(
+      addButton(grid, name, () => openMenu(name), 'tile'),
+      'small',
+      info,
+    );
+  }
+  addWide('Verder spelen', closePanel, 'primary');
+  addNote(saved ? 'Je voortgang en je plek worden vanzelf op dit toestel bewaard.' : 'Opslaan lukt niet in deze browser.');
+}
+
+function characterPage() {
+  const card = addCard();
+  addElement(card, 'strong', profile.name + ' · ID ' + profile.id);
+  addElement(card, 'p', $('label').textContent + ' · ' + profile.walked + ' stappen');
+  addElement(
+    card,
+    'p',
+    'Badges · ' +
+      profile.badges +
+      ' / 8\nElite · ' +
+      Math.min(profile.elite, 4) +
+      ' / 4' +
+      (profile.elite === 5 ? ' · Kampioen' : '') +
+      '\nGewonnen duels · ' +
+      profile.wins.length,
+  );
+  addTitle('Naam');
+  const input = addElement(panelBody, 'input');
+  input.value = profile.name;
+  input.maxLength = 16;
+  input.setAttribute('aria-label', 'Naam');
+  addWide('Naam opslaan', () => {
+    profile.name = input.value.trim() || 'Reiziger';
+    save();
+    refreshMenu();
+  });
+  addTitle('Outfit');
+  const grid = addChoices(['Zee', 'Bes', 'Zand', 'Rood'], [0, 1, 2, 3], profile.coat, coat => {
+    profile.coat = coat;
+    save();
+    refreshMenu();
+  });
+  [...grid.children].forEach((b, i) => (b.style.borderBottomColor = ['#268e8d', '#bb5588', '#bc8135', '#cf483a'][i]));
+}
+
+function settingsPage(p) {
+  const toggle = (owner, key, label) =>
+    addToggle(label, owner[key], () => {
+      owner[key] = !owner[key];
+      if (key === 'follow') previewId = 0;
+      save();
+      applySettings();
+      refreshMenu();
+    });
+  addTitle('Spel');
+  toggle(p, 'follow', 'Reisgenoot loopt mee');
+  toggle(p, 'wild', 'Wilde ontmoetingen');
+  toggle(profile, 'speed', 'Altijd rennen');
+  addTitle('Weergave');
+  toggle(profile, 'weather', 'Weereffecten');
+  toggle(profile, 'clock', 'Klok tonen');
+  addTitle('Zichtbaarheid A en B');
+  addChoices(['35%', '56%', '80%'], [35, 56, 80], profile.opacity, n => {
+    profile.opacity = n;
+    applySettings();
+    save();
+    refreshMenu();
+  });
+  addTitle('Besturing');
+  addNote('Sleep om te lopen. Met A praat je of gebruik je iets. Houd B vast om te rennen.');
+  addNote('Toetsenbord · Pijltjes of WASD, Enter, Shift en M voor het menu.');
+  addWide('Opnieuw beginnen', () => openMenu('Opnieuw beginnen'));
+}
+
+function resetPage() {
+  addNote('Hiermee wis je je team, badges, monsterlog en munten. Dit kun je niet terugdraaien.');
+  addWide('Terug', goBack, 'primary');
+  addWide(
+    'Alles wissen',
+    () => {
+      wiping = true;
+      try {
+        localStorage.removeItem(SAVE_KEY);
+      } catch {
+        // Zonder opslag valt er niets te wissen.
+      }
+      location.reload();
+    },
+    'danger',
+  );
+}
+
+// Team en reserve
+function teamPage(p) {
+  addNote(p.party.length ? 'Tik op een teamlid voor details of om te wisselen.' : 'Je team is nog leeg.');
+  p.party.forEach((mon, i) => addMonsterRow(mon, () => openMenu('Teamlid', i)));
+  for (let i = p.party.length; i < 6; i++) {
+    const b = addRow();
+    b.disabled = true;
+    addElement(b, 'span', 'Vrije plek');
+  }
+  addWide('Reserve · ' + p.box.length, () => openMenu('Reserve')).disabled = !p.box.length;
+}
+function memberPage(p, index) {
+  const mon = p.party[index];
+  const e = species[mon.id];
+  setHeading(e.name);
+  const card = addCard();
+  showMonster(card, mon.id);
+  addElement(card, 'p', e.kind.join(' / ') + ' · Lv. ' + mon.level + ' · HP ' + mon.hp + ' / ' + mon.max);
+  addNote('Aanvallen · ' + e.moves.join(' / '));
+  addWide(
+    'Laat meelopen',
+    () => {
+      p.party.splice(index, 1);
+      p.party.unshift(mon);
+      p.follow = true;
+      previewId = 0;
+      save();
+      closePanel();
+    },
+    'primary',
+  );
+  addWide('Open veldgids', () => openMenu('Veldgids', mon.id));
+  if (p.party.length > 1) addTitle('Wissel van plek met');
+  p.party.forEach((other, i) => {
+    if (i === index) return;
+    addWide(i + 1 + ' · ' + species[other.id].name, () => {
+      [p.party[i], p.party[index]] = [mon, other];
+      save();
+      goBack();
+    });
+  });
+}
+function reservePage(p) {
+  const full = p.party.length === 6;
+  if (!p.box.length) return addNote('Je reserve is leeg.');
+  addNote(full ? 'Je team is vol. Kies een monster om te wisselen.' : 'Kies een monster voor je team.');
+  p.box.forEach((mon, i) =>
+    addMonsterRow(mon, () => {
+      if (full) return openMenu('Wisselen', i);
+      p.party.push(...p.box.splice(i, 1));
+      save();
+      refreshMenu();
+    }),
+  );
+}
+function swapPage(p, boxIndex) {
+  const mon = p.box[boxIndex];
+  addNote(species[mon.id].name + ' komt in je team. Wie gaat naar de reserve?');
+  p.party.forEach((other, i) =>
+    addMonsterRow(other, () => {
+      [p.party[i], p.box[boxIndex]] = [mon, other];
+      save();
+      goBack();
+    }),
+  );
+}
+
+// Monsterlog en veldgids
+function logPage(p) {
+  const known = [...new Set([...p.seen, ...p.caught])].sort((a, b) => a - b);
+  addNote(p.caught.length + ' gevangen · ' + known.length + ' gezien · 200 soorten');
+  if (!known.length) addNote('Ga in hoog gras, op een rif of tussen grotkristallen staan. Druk op A om een monster te zoeken.');
+  for (const id of known) {
+    const caught = p.caught.includes(id);
+    const b = addRow(() => openMenu('Veldgids', id));
+    showMonster(b, id);
+    addElement(b, 'span', '#' + String(id).padStart(3, '0') + '  ' + (caught ? species[id].name : 'Gezien'));
+    if (!caught) {
+      b.disabled = true;
+      b.classList.add('unknown');
+    }
+  }
+}
+function monsterSheet(id, dev = false) {
+  const e = species[id];
+  setHeading(monsterLabel(id));
+  const grid = addGrid(3);
+  for (const [name, back, mini] of [
+    ['Voor', false, false],
+    ['Achter', true, false],
+    ['Mini', false, true],
+  ]) {
+    const col = addElement(grid, 'div', '', 'sprite');
+    showMonster(col, id, back, mini, '');
+    addElement(col, 'small', name);
+  }
+  const c = addCard();
+  addElement(c, 'strong', e.kind.join(' / ') + ' · ' + rarityNames[e.group]);
+  addElement(c, 'p', e.lore);
+  addElement(c, 'small', String(e.height).replace('.', ',') + ' m  ·  ' + String(e.weight).replace('.', ',') + ' kg');
+  addNote(e.area + (e.route ? ' · Lv. ' + e.level + ' tot ' + (e.level + 2) : '') + (e.group >= 3 ? ' · Na de Elite' : ''));
+  addNote('Aanvallen · ' + e.moves.join(' / '));
+  const stats = addGrid(2);
+  e.stats.forEach((v, i) => addElement(stats, 'small', ['HP', 'Aanval', 'Verdediging', 'Snelheid'][i] + ' ' + v));
+  if (e.next) {
+    addNote(
+      'Evolutie vanaf niveau ' + e.next + (dev || activeProfile().caught.includes(id + 1) ? ' · ' + species[id + 1].name : ''),
+    );
+  }
+  if (e.stage && (dev || activeProfile().caught.includes(id - 1))) addNote('Evolueert uit ' + species[id - 1].name);
+  if (dev) {
+    addButton(
+      panelBody,
+      previewId === id ? 'Testvolger uit' : 'Test als volger',
+      () => {
+        previewId = previewId === id ? 0 : id;
+        closePanel();
+      },
+      'wide',
+    );
+  }
+}
+
+// Tas, winkel en verzorging
+const shopItems = [
+  { name: 'Bessensap', cost: 60, text: 'Herstelt 15 HP.', heal: 15 },
+  { name: 'Bronwater', cost: 120, text: 'Herstelt alle HP.', heal: Infinity },
+];
+function bagPage(p) {
+  addNote(p.cash + ' munten');
+  const hurt = p.party.some(mon => mon.hp < mon.max);
+  shopItems.forEach((item, i) => {
+    const card = addCard();
+    addElement(card, 'strong', item.name + ' × ' + p.bag[i]);
+    addElement(card, 'p', item.text);
+    const label = !p.party.length || hurt ? 'Gebruik' : 'Je team is gezond';
+    addButton(card, label, () => openMenu('Verzorgen', i)).disabled = !p.bag[i] || !hurt;
+  });
+  const card = addCard();
+  addElement(card, 'strong', 'Regiokaart');
+  addElement(card, 'p', 'Bekijk de regio en de routevolgorde.');
+  addButton(card, 'Open kaart', () => openMenu('Kaart'));
+}
+function shopPage(p) {
+  addNote('Otis · Welkom in de winkel! Je hebt ' + p.cash + ' munten.');
+  shopItems.forEach((item, i) => {
+    const card = addCard();
+    addElement(card, 'strong', item.name + ' × ' + p.bag[i]);
+    addElement(card, 'p', item.text);
+    addButton(card, 'Koop · ' + item.cost + ' munten', () => {
+      p.bag[i]++;
+      p.cash -= item.cost;
+      save();
+      refreshMenu();
+    }).disabled = p.cash < item.cost;
+  });
+}
+function healPage(p, index) {
+  const item = shopItems[index];
+  setHeading(item.name + ' × ' + p.bag[index]);
+  addNote(item.text + ' Kies een teamlid.');
+  for (const mon of p.party) {
+    addMonsterRow(mon, () => {
+      p.bag[index]--;
+      mon.hp = Math.min(mon.max, mon.hp + item.heal);
+      save();
+      if (p.bag[index] && p.party.some(other => other.hp < other.max)) refreshMenu();
+      else goBack();
+    }).disabled = mon.hp === mon.max;
+  }
+}
+
+// Regiokaart
+let selectedStop = 0;
+let atlasCanvas = null;
+function drawAtlas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 180;
+  canvas.height = 196;
+  const land = canvas.getContext('2d');
+  const dot = (x, y, w, h, c) => {
+    land.fillStyle = c;
+    land.fillRect(x, y, w, h);
+  };
+  for (let y = 0; y < 196; y += 2) {
+    for (let x = 0; x < 180; x += 2) {
+      const n = Math.sin(x * 0.31 + y * 0.12) + Math.cos(y * 0.38 - x * 0.05),
+        d =
+          Math.min(
+            ...stops.map(
+              ({ x: a, y: b }, i) => Math.hypot((x - a) * 0.96, y - b) - (i === 10 ? 15 : i === 5 ? 19 : i === 0 ? 23 : 30),
+            ),
+          ) +
+          n * 2;
+      const col =
+        d > 3
+          ? '#549cc2'
+          : d > 0
+            ? '#87d8d8'
+            : d > -3
+              ? '#f7d890'
+              : y < 47
+                ? x < 79
+                  ? '#ad7561'
+                  : '#e7f5eb'
+                : x > 110 && y < 105
+                  ? '#ebbb68'
+                  : x < 48 && y < 97
+                    ? '#61aa94'
+                    : '#91c865';
+      dot(x, y, 2, 2, col);
+      if ((x * 13 + y * 7) % 86 === 0) {
+        if (d > 4) dot(x, y, 3, 1, '#93d9df');
+        else if (d < -5) {
+          const m = y < 53 || (x < 44 && y > 95);
+          dot(x, y, 5, 2, m ? '#795d52' : '#38825b');
+          dot(x + 1, y - 2, 3, 2, m ? '#a28773' : '#509a57');
+          dot(x + 2, y - 3, 1, 1, m ? 'white' : '#497946');
+        }
+      }
+    }
+  }
+  function link(a, b, post = false) {
+    const { x, y } = stops[a],
+      { x: u, y: v } = stops[b];
+    land.beginPath();
+    land.moveTo(x, y);
+    if (post) {
+      land.lineTo(91, 113);
+      land.lineTo(99, 159);
+    } else land.lineTo(x, Math.round((v + y) / 2));
+    land.lineTo(u, post ? v : Math.round((v + y) / 2));
+    land.lineTo(u, v);
+    for (const [w, c] of [
+      [5, '#304b51'],
+      [3, post ? '#ffd882' : '#ffefd0'],
+    ]) {
+      land.lineWidth = w;
+      land.strokeStyle = c;
+      land.setLineDash(post ? [4, 3] : []);
+      land.stroke();
+    }
+  }
+  for (let i = 0; i < 9; i++) link(i, i + 1);
+  link(4, 10, true);
+  return canvas;
+}
+
+// Je plek op de kaart. Een route ligt halverwege de twee plaatsen.
+function mapPosition() {
+  if (zone <= 10) return { x: stops[zone].x, y: stops[zone].y - 9 };
+  return linkCenter(routeChains.find(c => c.includes(zone)));
+}
+function linkCenter(chain) {
+  if (chain.at(-1) === 10) return { x: 95, y: 136 };
+  const [a, b] = [stops[chain[0]], stops[chain.at(-1)]];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+function mapPage() {
+  addNote('Je bent hier · ' + titleOf(zone) + '\nDe rode rand is je volgende doel.');
+  const map = addElement(panelBody, 'div');
+  map.id = 'atlas';
+  atlasCanvas ??= drawAtlas();
+  map.append(atlasCanvas);
+  const place = (el, { x, y }) => {
+    el.style.left = x / 1.8 + '%';
+    el.style.top = y / 1.96 + '%';
+  };
+  for (const block of roadblocks) {
+    if (isCleared(block)) continue;
+    const mark = addElement(map, 'span', '✕', 'blocked');
+    place(mark, linkCenter(routeChains.find(c => c[1] === block.to)));
+  }
+  const goal = nextGoal().stop;
+  stops.forEach((stop, i) => {
+    const label = i === 0 ? 'S' : i === 9 ? 'E' : i === 10 ? '★' : i;
+    const node = addButton(map, label, () => selectStop(i), i === goal ? 'node goal' : 'node');
+    node.title = stop.name;
+    place(node, stop);
+  });
+  const here = addElement(map, 'span', '▼');
+  here.id = 'here';
+  place(here, mapPosition());
+
+  const pager = addElement(panelBody, 'div', '', 'pager');
+  addButton(pager, '‹', () => selectStop(selectedStop - 1)).title = 'Vorige plaats';
+  addElement(pager, 'strong').id = 'town';
+  addButton(pager, '›', () => selectStop(selectedStop + 1)).title = 'Volgende plaats';
+  addElement(panelBody, 'div').id = 'info';
+  addElement(panelBody, 'small', '✕ Hier is de weg nog versperd. Met de badge van de gymleider kom je verder.');
+  selectStop(zone <= 10 ? zone : routeChains.find(c => c.includes(zone)).at(-1));
+}
+function selectStop(i) {
+  selectedStop = (i + stops.length) % stops.length;
+  const stop = stops[selectedStop];
+  $('town').textContent = stop.name;
+  $('info').replaceChildren();
+  addElement($('info'), 'small', stop.sub);
+  addElement($('info'), 'p', stop.text);
+  document.querySelectorAll('.node').forEach((node, j) => node.classList.toggle('chosen', j === selectedStop));
+}
+
+function gymsPage() {
+  for (let i = 1; i <= 9; i++) {
+    const elite = i === 9;
+    const card = addCard();
+    card.style.borderLeft = '8px solid ' + zoneColors[i];
+    let status;
+    if (elite) status = profile.elite === 5 ? 'Kampioen' : profile.badges === 8 ? 'Nu beschikbaar' : 'Opent met acht badges';
+    else if (profile.badges >= i) status = 'Badge behaald';
+    else if (i > profile.badges + 1) status = 'Nog gesloten';
+    else status = profile.solved.includes(i) ? 'Poort open' : 'Nu beschikbaar';
+    if (status === 'Nu beschikbaar' || status === 'Poort open') card.classList.add('goal');
+    addElement(card, 'strong', elite ? 'E · Sterrenkam · Elite' : i + ' · ' + stops[i].name + ' · ' + gymTypes[i]);
+    addElement(card, 'p', (elite ? eliteNames[Math.min(profile.elite, 4)] : leaders[i]) + ' · ' + status);
+  }
+}
+
+// Starters
+const starters = [1, 4, 7];
+function starterPage(p, post) {
+  addNote(
+    post
+      ? 'Je bent kampioen! Kies een van de overgebleven starters.'
+      : 'Mees · Kies je eerste reisgenoot. De andere twee vind je na de Elite op de Dageraadarchipel.',
+  );
+  for (const id of starters) {
+    if (p.caught.includes(id)) continue;
+    const e = species[id];
+    const b = addRow(() => openMenu('Starter', { id, post }));
+    showMonster(b, id);
+    addElement(b, 'span', e.name + ' · ' + e.kind[0]);
+  }
+}
+function starterDetailPage(p, { id, post }) {
+  const e = species[id];
+  addWide(
+    'Kies ' + e.name,
+    () => {
+      if (!post) p.starter = id;
+      addMonster(p, createMonster(id, 5));
+      closePanel();
+      showMessage(e.name + ' reist nu met je mee!');
+    },
+    'primary',
+  );
+  monsterSheet(id);
+}
+
+// Wild duel
+function battlePage() {
+  const { p, ally, foe } = battle;
+  const allyKind = species[ally.id];
+  const foeKind = species[foe.id];
+  const field = addElement(panelBody, 'div', '', 'field');
+  for (const mon of [foe, ally]) {
+    const row = addElement(field, 'div', '', 'combatant');
+    const box = addElement(row, 'div');
+    addElement(box, 'strong', species[mon.id].name);
+    addElement(box, 'small', 'Lv. ' + mon.level + ' · ' + mon.hp + '/' + mon.max + ' HP');
+    addHealth(box, mon);
+    const sprite = showMonster(row, mon.id, mon === ally, false, 'duelist'); if(species[mon.id].group>=3) sprite.style.transform='scale(1.09)';
+  }
+  addNote(battle.msg);
+  if (battle.ended) return addWide('Verder', closePanel, 'primary');
+
+  const finish = msg => {
+    battle.ended = true;
+    battle.msg = msg;
+    save();
+    refreshMenu();
+  };
+  const counter = () => {
+    const damage = Math.max(2, Math.round(((foeKind.stats[1] + foe.level * 3) * 0.17 * 70) / (allyKind.stats[2] + 38)));
+    ally.hp = Math.max(0, ally.hp - damage);
+    if (ally.hp) battle.msg += ' Je verliest ' + damage + ' HP.';
+    else {
+      const next = p.party.find(o => o.hp > 0);
+      if (!next) return finish('Je team is uitgeput. Bezoek de verpleegpost.');
+      battle.ally = next;
+      battle.msg += ' ' + species[next.id].name + ' neemt over.';
+    }
+    save();
+    refreshMenu();
+  };
+
+  const moves = addGrid();
+  moves.classList.add('fill');
+  allyKind.moves.forEach((name, i) =>
+    addButton(moves, name, () => {
+      const power = i === allyKind.moves.length - 1 ? 0.085 : 0.19;
+      const damage = Math.max(2, Math.round(((allyKind.stats[1] + ally.level * 3) * power * 70) / (foeKind.stats[2] + 38)));
+      foe.hp = Math.max(0, foe.hp - damage);
+      battle.msg = name + ' kost ' + damage + ' HP.';
+      if (!foe.hp) return finish(foeKind.name + ' is verslagen.' + levelUp(p, ally));
+      counter();
+    }),
+  );
+  const actions = addGrid();
+  addButton(
+    actions,
+    'Vangen',
+    () => {
+      const odds = [0, 0.89, 0.73, 0.6, 0.51][foeKind.group] * (1 - (0.86 * foe.hp) / foe.max);
+      if (Math.random() < odds) {
+        const dest = p.party.length < 6 ? 'team' : 'reserve';
+        addMonster(p, foe);
+        return finish(foeKind.name + ' gevangen! Toegevoegd aan je ' + dest + '.' + levelUp(p, ally));
+      }
+      battle.msg = 'Ontsnapt! Verlaag de HP voor een betere kans.';
+      counter();
+    },
+    'sel',
+  );
+  addButton(actions, 'Vluchten', closePanel);
+}
+
+// Testmenu
+let overrideHour = -1;
+let forcedWeather = '';
+const climates = ['Helder', 'Regen', 'Mist', 'Sneeuw', 'Zandstorm', 'Asregen', 'Zeenevel'];
+function devPage() {
+  const visit = (id, y = 67) => {
+    closePanel();
+    enterZone(id, 15, y);
+  };
+  addToggle('Testteam', demo, () => {
+    demo = !demo;
+    refreshMenu();
+  });
+  addToggle('Wegversperringen', roadblocksOn, () => {
+    roadblocksOn = !roadblocksOn;
+    refreshMenu();
+  });
+  const tools = addGrid();
+  tools.classList.add('fill');
+  addButton(tools, 'Alle 200 monsters', () => openMenu('Soortengids'));
+  addButton(tools, 'Alle personages', () => openMenu('Personages', { group: 'Gymleiders', index: 0 }));
+  if (previewId) {
+    addButton(tools, 'Testvolger uit', () => {
+      previewId = 0;
+      refreshMenu();
+    });
+  }
+
+  addTitle('Tijd · Auto volgt je toestel');
+  addChoices(
+    ['Auto', 'Dageraad', 'Dag', 'Avond', 'Nacht'],
+    [-1, 6.5, 12, 19, 0],
+    overrideHour,
+    hour => {
+      overrideHour = hour;
+      closePanel();
+    },
+    3,
+  );
+  addTitle('Weer · Auto volgt de regio');
+  addChoices(
+    ['Auto', ...climates],
+    ['', ...climates],
+    forcedWeather,
+    weather => {
+      forcedWeather = weather;
+      closePanel();
+    },
+    3,
+  );
+  addTitle('Plaatsen');
+  const places = addGrid();
+  places.classList.add('fill');
+  stops.forEach((stop, id) => addButton(places, stop.name, () => visit(id, id ? 15 : 47), id === zone ? 'sel' : ''));
+  addTitle('Routes');
+  const routes = addGrid(6);
+  for (let id = 11; id <= 28; id++) {
+    addButton(routes, id - 10, () => visit(id), id === zone ? 'sel' : '').title = routeNames[id - 10];
+  }
+  addTitle('Grotten');
+  const floors = addGrid(3);
+  caves.forEach((group, i) =>
+    group.forEach(id =>
+      addButton(floors, ['Mijn', 'IJs', 'Lava'][i] + ' · ' + floorName(id), () => visit(id), id === zone ? 'sel' : ''),
+    ),
+  );
+  addNote('Testversie 0.8 · Ook bij snel reizen geldt de gymvolgorde.');
+}
+
+let guideRarity = -1;
+let guideRoute = 0;
+let guideIndex = 0;
+function speciesPage() {
+  const list = species.filter(e => e && (guideRarity < 0 || e.group === guideRarity) && (!guideRoute || e.route === guideRoute));
+  function addSelect(el, labels, selected, change) {
+    const select = addElement(el, 'select');
+    for (const label of labels) addElement(select, 'option', label);
+    select.selectedIndex = selected;
+    select.onchange = () => {
+      change(select.selectedIndex);
+      refreshMenu();
+    };
+  }
+  const filters = addGrid();
+  addSelect(filters, ['Alle groepen', ...rarityNames], guideRarity + 1, n => {
+    guideRarity = n - 1;
+    guideIndex = 0;
+  });
+  addSelect(filters, ['Alle routes', ...routeNames.slice(1)], guideRoute, n => {
+    guideRoute = n;
+    guideIndex = 0;
+  });
+  if (!list.length) return addNote('Geen soorten met deze combinatie.');
+  const go = n => {
+    guideIndex = (n + list.length) % list.length;
+    refreshMenu();
+  };
+  const bar = addGrid(3);
+  bar.style.gridTemplateColumns = '48px 1fr 48px';
+  addButton(bar, '‹', () => go(guideIndex - 1));
+  addSelect(
+    bar,
+    list.map(e => monsterLabel(e.id)),
+    guideIndex,
+    n => (guideIndex = n),
+  );
+  addButton(bar, '›', () => go(guideIndex + 1));
+  monsterSheet(list[guideIndex].id, true);
+}
+function castPage(p, { group, index }) {
+  const everyone = [...cast.values()];
+  const list = everyone.filter(c => c.group === group);
+  const show = (g, i) => openMenu('Personages', { group: g, index: i }, true);
+  const groups = [...new Set(everyone.map(c => c.group))];
+  addChoices(groups, groups, group, g => show(g, 0), 2);
+  const character = lookOf(list[index]);
+  setHeading('Personages · ' + (index + 1) + ' / ' + list.length);
+  drawPortrait(panelBody, character.key);
+  const card = addCard();
+  addElement(card, 'strong', character.name);
+  addElement(card, 'p', character.job);
+  const bar = addGrid();
+  addButton(bar, '‹ Vorige', () => show(group, (index + list.length - 1) % list.length));
+  addButton(bar, 'Volgende ›', () => show(group, (index + 1) % list.length));
+}
+
+/* 11. Gyms en duels ======================================================== */
+
+// Obstakels per gym: x en y achter elkaar, y hexadecimaal.
+const gymObstacles = [
+  '',
+  '16 26 36 79 89 99 1c 2c 8c 9c',
+  '17 27 37 47 69 79 89 99 1b 2b 3b',
+  '15 25 85 95 39 49 69 79 1b 9b',
+  '16 36 66 96 17 37 67 97 1a 4a 7a 9a 1b 4b 7b 9b',
+  '17 37 47 67 77 97 39 79 3b 7b',
+  '15 95 26 86 37 77 48 68 3a 7a 2b 8b 1c 9c',
+  '16 26 36 46 69 79 89 99 1c 2c 3c 4c',
+  '16 96 37 47 67 77 18 98 19 39 79 99 3b 7b 1c 9c',
+];
+
+function isGymObstacle(i, j) {
+  return gymObstacles[zone].split(' ').includes(i + j.toString(16));
+}
+
+const trialNames = [
+  '',
+  'De kiemtuin',
+  'De weegbrug',
+  'Spiegelgeesten',
+  'De sluis',
+  'De windroos',
+  'De zandmeters',
+  'De ijsvloer',
+  'Het smidsvuur',
+];
+
+const trialHints = [
+  '',
+  'Kies de vier groeifasen van jong naar oud.',
+  'Leg precies 13 kilo op de plaat met drie stenen.',
+  'Vind drie gelijke paren. Je mag twee tegels tegelijk zien.',
+  'Draai de vier bochten tot het water van linksboven naar rechtsonder stroomt. De inlaat zit links en de uitlaat rechts.',
+  'Lees de windwijzers van links naar rechts. Loop telkens in de tegengestelde richting.',
+  'Meet precies 4 liter in de grote bak. Je kunt vullen, legen en overgieten.',
+  'Glijd naar de ster. Je stopt pas bij een rots of de rand.',
+  'Steek alle negen vlammen aan. Een tik wisselt ook de vier directe buren.',
+];
+
+const trialTips = [
+  '',
+  'Na de kiem volgt het blad.',
+  'De zwaarste steen kun je laten liggen.',
+  'Onthoud de hoek linksboven.',
+  'Begin met een bocht van links naar beneden.',
+  'Wijst de wind naar rechts? Kies dan links.',
+  'Probeer eerst twee liter over te houden in de grote bak.',
+  'Je kunt niet halverwege stoppen. Zoek een rots naast de ster.',
+  'Probeer twee tegenoverliggende hoeken en het midden.',
+];
+
+let trial = {};
+
+let trialZone = 0;
+function resetTrial() {
+  trialZone = zone;
+  trial = { seq: [], tiles: [0, 0, 0, 0], pair: [], lit: [0, 1, 1, 1, 0, 1, 1, 1, 0], big: 0, small: 0, pos: 20, msg: '' };
+}
+
+function openPuzzle() {
+  if (profile.solved.includes(zone)) {
+    closePanel();
+    showMessage('De poort is open. Loop naar ' + leaders[zone] + '.');
+    return;
+  }
+  if (trialZone !== zone) resetTrial();
+  openMenu('Gymproef');
+}
+
+function puzzlePage() {
+  const t = trial,
+    z = zone;
+  setHeading(trialNames[z]);
+  addNote(trialHints[z]);
+  let a;
+  function option(label, fn, active = false) {
+    return addButton(
+      a,
+      label,
+      () => {
+        t.msg = '';
+        if (fn()) {
+          if (!profile.solved.includes(z)) profile.solved.push(z);
+          save();
+          closePanel();
+          showMessage('Gelukt! De poort naar ' + leaders[z] + ' is open.');
+          return;
+        }
+        refreshMenu();
+      },
+      active ? 'sel' : '',
+    );
+  }
+  function order(i, goal) {
+    if (i !== goal[t.seq.length]) {
+      t.seq = [];
+      t.msg = 'Probeer opnieuw.';
+      return false;
+    }
+    t.seq.push(i);
+    return t.seq.length === goal.length;
+  }
+  if (z === 1) {
+    a = addGrid();
+    ['Bloem', 'Kiem', 'Zaad', 'Blad'].forEach((s, i) => option(s, () => order(i, [2, 1, 3, 0]), t.seq.includes(i)));
+    addNote(t.seq.length + ' / 4');
+  }
+  if (z === 2) {
+    const stones = [2, 3, 5, 6, 8, 10],
+      sum = () => t.seq.reduce((p, i) => p + stones[i], 0);
+    addNote(sum() + ' kg · ' + t.seq.length + ' stenen');
+    a = addGrid(3);
+    stones.forEach((v, i) =>
+      option(
+        v + ' kg',
+        () => {
+          t.seq = t.seq.includes(i) ? t.seq.filter(j => j !== i) : [...t.seq, i];
+          return t.seq.length === 3 && sum() === 13;
+        },
+        t.seq.includes(i),
+      ),
+    );
+  }
+  if (z === 3) {
+    const symbols = ['◆', '●', '▲', '●', '▲', '◆'];
+    a = addGrid(3);
+    symbols.forEach((s, i) =>
+      option(
+        t.seq.includes(i) || t.pair.includes(i) ? s : '?',
+        () => {
+          if (t.pair.length === 2) t.pair = [];
+          if (t.seq.includes(i) || t.pair.includes(i)) return;
+          t.pair.push(i);
+          if (t.pair.length === 2 && symbols[t.pair[0]] === s) {
+            t.seq.push(...t.pair);
+            t.pair = [];
+          }
+          return t.seq.length === 6;
+        },
+        t.seq.includes(i),
+      ),
+    );
+  }
+  if (z === 4) {
+    addNote('In → 1 ↓ 2 → 3 ↓ 4 → Uit');
+    a = addGrid();
+    [0, 3, 1, 2].forEach(i => {
+      if (i === 3) {
+        addElement(a, 'span', '');
+        return;
+      }
+      option(i + 1 + '   ' + ['└', '┌', '┐', '┘'][t.tiles[i]], () => turn(i));
+    });
+    a = addGrid();
+    addElement(a, 'span', '');
+    option('4   ' + ['└', '┌', '┐', '┘'][t.tiles[3]], () => turn(3));
+    function turn(i) {
+      t.tiles[i] = (t.tiles[i] + 1) % 4;
+      return t.tiles.join('') === '2020';
+    }
+  }
+  if (z === 5) {
+    addNote('Wind   →   ↑   ←   ←   ↓   →');
+    a = addGrid(3);
+    ['', '↑', '', '←', '', '→', '', '↓', ''].forEach((v, i) =>
+      v ? option(v, () => order(i, [3, 7, 5, 5, 1, 3])) : addElement(a, 'span'),
+    );
+    addNote(t.seq.length + ' / 6');
+  }
+  if (z === 6) {
+    addNote('Groot   ' + t.big + ' / 5 L     Klein   ' + t.small + ' / 3 L');
+    a = addGrid();
+    ['Vul groot', 'Vul klein', 'Leeg groot', 'Leeg klein', 'Groot → klein', 'Klein → groot'].forEach((s, i) =>
+      option(s, () => {
+        const q = Math.min(t.big, 3 - t.small),
+          v = Math.min(t.small, 5 - t.big);
+        [
+          () => (t.big = 5),
+          () => (t.small = 3),
+          () => (t.big = 0),
+          () => (t.small = 0),
+          () => {
+            t.big -= q;
+            t.small += q;
+          },
+          () => {
+            t.small -= v;
+            t.big += v;
+          },
+        ][i]();
+        return t.big === 4;
+      }),
+    );
+  }
+  if (z === 7) {
+    const rocks = [2, 6, 14, 16, 18, 23, 7];
+    a = addGrid(5);
+    for (let i = 0; i < 25; i++) addElement(a, 'span', t.pos === i ? '●' : i === 12 ? '★' : rocks.includes(i) ? '■' : '·', 'ice');
+    a = addGrid(4);
+    ['↑', '←', '→', '↓'].forEach((s, i) =>
+      option(s, () => {
+        const [u, v] = directions[i];
+        while (true) {
+          const x = (t.pos % 5) + u,
+            y = Math.floor(t.pos / 5) + v;
+          if (x < 0 || x > 4 || y < 0 || y > 4 || rocks.includes(x + 5 * y)) break;
+          t.pos = x + 5 * y;
+        }
+        return t.pos === 12;
+      }),
+    );
+  }
+  if (z === 8) {
+    a = addGrid(3);
+    t.lit.forEach((v, i) =>
+      option(
+        v ? '▲' : '·',
+        () => {
+          t.lit = t.lit.map((w, j) =>
+            Math.abs((i % 3) - (j % 3)) + Math.abs(Math.floor(i / 3) - Math.floor(j / 3)) <= 1 ? 1 - w : w,
+          );
+          return t.lit.every(Boolean);
+        },
+        v,
+      ),
+    );
+  }
+  if (t.msg) addNote(t.msg);
+  addButton(
+    panelBody,
+    'Opnieuw',
+    () => {
+      resetTrial();
+      refreshMenu();
+    },
+    'wide',
+  );
+}
+
+function gymAction(u, v) {
+  if (u === 5 && v === 14) return useDoor(-1);
+  if (u === 5 && v === 2) {
+    return challenge('boss' + zone);
+  }
+  const i = gymSquads[zone].findIndex(isAt(u, v));
+  if (i >= 0) {
+    return challenge(
+      'gym' + zone + '_' + i,
+      [
+        trialHints[zone],
+        trialTips[zone],
+        'Gebruik A bij het gouden paneel voor de poort.',
+        'Je kunt de proef opnieuw starten.',
+        'De leider wacht achter het hek.',
+        'Een geopende poort blijft open.',
+      ][i],
+    );
+  }
+  if ((u === 5 && v === 5) || (v === 4 && !profile.solved.includes(zone))) openPuzzle();
+}
+
+function gymWalk(u, v) {
+  if (u === 5 && v === 14) return useDoor(-1);
+  if (u < 1 || u > 9 || v < 1 || v > 13 || isGymObstacle(u, v) || gymSquads[zone].some(isAt(u, v)) || (v === 2 && u === 5)) {
+    return;
+  }
+  if (v === 4 && (u !== 5 || !profile.solved.includes(zone))) {
+    if (u === 5) openPuzzle();
+    return;
+  }
+  if (v === 5 && u === 5 && !profile.solved.includes(zone)) return openPuzzle();
+  startStep(u, v);
+}
+
+function canEnterGym(k) {
+  if (k !== 1 || zone < 1 || zone > 9 || profile.badges >= zone - 1) return true;
+  const next = profile.badges + 1;
+  showMessage(
+    'Nog gesloten. Versla eerst ' + leaders[next] + ' in ' + stops[next].name + '.\nBadges · ' + profile.badges + ' / 8',
+  );
+  return false;
+}
+
+// Tactisch oefenduel tegen trainers, gymleiders en de Elite
+const duelMoves = ['Aanval', 'Blok', 'Schijnbeweging'];
+const duelPatterns = [
+  [0, 1, 2],
+  [1, 0, 2],
+  [2, 1, 0],
+  [0, 2, 1],
+  [1, 2, 0],
+  [2, 0, 1],
+];
+let duel = null;
+function challenge(key, hint = '') {
+  const c = cast.get(key);
+  const level = key.startsWith('elite') ? 9 : key.startsWith('boss') ? zone : key === 'veil6' ? 7 : 2;
+  duel = {
+    key,
+    c,
+    score: 0,
+    foe: 0,
+    index: 0,
+    needed: level >= 9 ? 5 : level >= 5 ? 4 : 3,
+    msg: hint || c.quote || 'Klaar voor een oefenduel?',
+    zone,
+    started: false,
+  };
+  openMenu('Duel');
+}
+function duelPage() {
+  const d = duel;
+  setHeading(d.c.name);
+  addElement(panelBody, 'strong', d.c.job);
+  drawPortrait(panelBody, d.key);
+  addNote(d.msg);
+  if (!d.started) {
+    addWide(
+      'Begin tactisch duel',
+      () => {
+        d.started = true;
+        refreshMenu();
+      },
+      'primary',
+    );
+    return addWide('Terug', closePanel);
+  }
+  if (d.score >= d.needed || d.foe >= d.needed) {
+    if (d.foe >= d.needed) addWide('Opnieuw', () => challenge(d.key), 'primary');
+    return addWide('Verder', closePanel, d.foe >= d.needed ? '' : 'primary');
+  }
+  const next = duelPatterns[d.c.n % 6][d.index % 3];
+  addNote('Jij ' + d.score + '  ·  ' + d.c.name + ' ' + d.foe + '  ·  Doel ' + d.needed);
+  addElement(panelBody, 'strong', 'Volgende zet · ' + duelMoves[next]);
+  const buttons = addGrid(3);
+  duelMoves.forEach((label, i) =>
+    addButton(buttons, label, () => {
+      if (i === (next + 1) % 3) {
+        d.score++;
+        d.msg = 'Goed gepareerd!';
+      } else if (i === next) d.msg = 'Gelijkspel.';
+      else {
+        d.foe++;
+        d.msg = 'Punt voor ' + d.c.name + '.';
+      }
+      d.index++;
+      if (d.score >= d.needed) winDuel(d);
+      else if (d.foe >= d.needed) d.msg = 'Je tegenstander wint. Probeer het nog eens.';
+      refreshMenu();
+    }),
+  );
+  addNote('Blok stopt een aanval. Een schijnbeweging omzeilt een blok. Een aanval verslaat een schijnbeweging.');
+}
+function winDuel(d) {
+  const id = d.zone + ':' + d.key;
+  d.msg = 'Gewonnen van ' + d.c.name + '!';
+  if (!profile.wins.includes(id)) {
+    profile.wins.push(id);
+    profile.cash += 40;
+    d.msg += ' Je krijgt 40 munten.';
+  }
+  if (d.key === 'boss' + (profile.badges + 1) && d.zone === profile.badges + 1 && profile.solved.includes(d.zone)) {
+    profile.badges++;
+    d.msg +=
+      ' Badge ' +
+      profile.badges +
+      ' van 8. ' +
+      (profile.badges === 8 ? 'De Elite wacht in Sterrenkam.' : 'Volgende gym · ' + stops[profile.badges + 1].name);
+  }
+  if (d.key === 'elite' + profile.elite && profile.badges === 8 && d.zone === 9) {
+    profile.elite++;
+    d.msg += profile.elite === 5 ? ' Jij bent kampioen van Lindeval!' : ' Spreek nu ' + eliteNames[profile.elite] + ' aan.';
+  }
+  if (d.key === 'veil6') d.msg += ' Silas trekt zich terug in de mist.';
+  save();
+}
+
+/* 12. Tekenen ============================================================== */
+
+function rect(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+}
+function drawSprite(x, y, rows, pal) {
+  rows.forEach((s, j) => {
+    for (let i = 0; i < s.length; i++) if (pal[s[i]]) rect(x + i, y + j, 1, 1, pal[s[i]]);
+  });
+}
+
+// Tegels
+const treeSprite = [
+  '......kkkk......',
+  '....kkllllkk....',
+  '...kllhlhlllk...',
+  '..klhhllhlgglk..',
+  '.kllhlglglgggk..',
+  '.klglggggggdgk..',
+  'kllggdggdgddggk.',
+  'klggdgdddggdgdkk',
+  'kgggddgddgdgdddk',
+  '.kddggddggddgdk.',
+  'kggdgdddgdgddggk',
+  'kgddgdddddgddsdk',
+  '.kdddddssddddsk.',
+  '..kksssb bssskk..'.replace(' ', ''),
+  '....kkbtbbkk....',
+  '.....kkkkkk.....',
+];
+
+function drawTile(t, x, y, i, j) {
+  if (drawTerrain(t, x, y, i, j)) return;
+  rect(x, y, 16, 16, '#a4d76b');
+  for (let a = 0; a < 3; a++) {
+    const n = (i * 17 + j * 31 + 800) % 13,
+      u = (n + a * 7) % 14,
+      v = (n * 3 + a * 5) % 14;
+    rect(x + u, y + v, 2, 1, '#83bd5b');
+    rect(x + u + 1, y + v - 1, 1, 1, '#c2e77a');
+  }
+  if (t === 'T') {
+    drawSprite(x, y, treeSprite, {
+      k: '#254535',
+      s: '#285942',
+      d: '#39784b',
+      g: '#56a555',
+      l: '#82c75a',
+      h: '#bbe676',
+      b: '#875737',
+      t: '#c39254',
+    });
+  }
+  if (t === 'f') {
+    for (let a = 0; a < 3; a++) {
+      const u = x + 2 + a * 5,
+        v = y + 3 + ((a + i + j) % 3) * 4;
+      rect(u, v, 1, 4, '#477d42');
+      rect(u - 1, v, 3, 2, '#fffbea');
+      rect(u, v - 1, 1, 3, (i + j) % 2 ? '#f68c62' : '#fffbea');
+      rect(u, v, 1, 1, '#e7a43c');
+    }
+  }
+  if (t === 'p') {
+    rect(x, y, 16, 16, '#f1db95');
+    const p = (a, b) => 'pbD'.includes(tiles[b]?.[a]);
+    if (!p(i, j - 1)) rect(x, y, 16, 2, '#d7bd75');
+    if (!p(i, j + 1)) rect(x, y + 15, 16, 1, '#d2b776');
+    if (!p(i - 1, j)) rect(x, y, 1, 16, '#d3b975');
+    if (!p(i + 1, j)) rect(x + 15, y, 1, 16, '#d3b975');
+    for (let a = 0; a < 4; a++) {
+      rect(x + ((i * 3 + j + a * 7) % 14), y + ((j * 5 + i + a * 3) % 14), 2, 1, a % 2 ? '#dfc480' : '#fff0b1');
+    }
+  }
+  if (t === 'h') {
+    rect(x, y, 16, 16, '#72b750');
+    for (const u of [0, 8]) {
+      for (const v of [0, 8]) {
+        drawSprite(x + u, y + v, ['g......g', 'lg..g.gl', 'glg.glgl', 'dglglgld', '.dglgld.', '..dgld..', '...dd...'], {
+          g: '#317c46',
+          l: '#b4e56b',
+          d: '#286245',
+        });
+      }
+    }
+  }
+  if (t === 'w') {
+    rect(x, y, 16, 16, '#4ba7cf');
+    for (let a = 0; a < 3; a++) {
+      const u = x + ((a * 6 + i * 3 + Math.floor(performance.now() / 500)) % 12),
+        v = y + 2 + a * 5;
+      rect(u, v, 4, 1, '#96e4e6');
+      rect(u + 3, v - 1, 2, 1, '#75cadc');
+    }
+    if (tiles[j - 1]?.[i] != 'w') rect(x, y, 16, 2, '#557a55');
+    if (tiles[j + 1]?.[i] != 'w') rect(x, y + 15, 16, 1, '#b3eddd');
+  }
+  if (t === 'b') {
+    rect(x, y, 16, 16, '#774e35');
+    for (let a = 0; a < 4; a++) {
+      rect(x, y + a * 4, 16, 3, '#d6a461');
+      rect(x, y + a * 4, 16, 1, '#f7cd83');
+    }
+    if (tiles[j][i - 1] !== 'b' || tiles[j][i + 1] !== 'b') {
+      const u = x + (tiles[j][i - 1] !== 'b' ? 0 : 13);
+      rect(u, y, 3, 16, '#573d31');
+      rect(u + 1, y, 1, 16, '#bc7943');
+    }
+  }
+  if (t === 'F') {
+    for (const v of [5, 10]) {
+      rect(x, y + v, 16, 3, '#795836');
+      rect(x, y + v, 16, 1, '#f2cd84');
+    }
+    for (const a of [1, 9]) {
+      rect(x + a, y + 2, 5, 13, '#604533');
+      rect(x + a + 1, y + 2, 3, 11, '#d8a364');
+      rect(x + a + 1, y + 2, 3, 2, '#ffe7a7');
+    }
+  }
+  if (t === 's') {
+    rect(x + 6, y + 7, 4, 9, '#694633');
+    rect(x + 1, y + 2, 14, 10, ink);
+    rect(x + 2, y + 3, 12, 7, '#efc985');
+    rect(x + 3, y + 4, 10, 1, '#fff0bb');
+    rect(x + 4, y + 6, 8, 1, '#895737');
+    rect(x + 4, y + 8, 5, 1, '#895737');
+  }
+}
+
+function drawTerrain(t, x, y, i, j) {
+  const [grass, path, dark, mid, light] = palettes[theme] || palettes[1];
+  if (zone >= 11 && t === 'L' && caveFor(zone)) {
+    const edge = directions.some(([u, v]) => 'p.qUbsGf'.includes(tiles[j + v]?.[i + u] || '!'));
+    if (!edge) {
+      rect(x, y, 16, 16, theme === 7 ? '#415475' : theme === 8 ? '#322539' : '#26243b');
+      if ((i * 5 + j * 3) % 11 === 0) {
+        rect(x + 3, y + 6, 6, 2, '#ffffff14');
+        rect(x + 9, y + 8, 3, 2, '#ffffff12');
+      }
+      return true;
+    }
+  }
+  if (t === 'M') {
+    rect(x, y, 16, 16, boat ? '#398fb6' : grass);
+    if (boat) {
+      rect(x + 2, y + 12, 12, 2, '#9ce5df');
+      rect(x + 4, y + 9, 8, 4, '#962f41');
+      rect(x + 6, y + 3, 4, 7, '#fff4bf');
+      rect(x + 6, y + 6, 4, 3, '#ec5941');
+      rect(x + 7, y + 1, 2, 2, '#ffe57e');
+    } else if (caveFor(zone)) {
+      rect(x + 3, y + 11, 10, 4, dark);
+      rect(x + 5, y + 6, 6, 6, mid);
+      rect(x + 4, y + 2, 8, 6, ink);
+      rect(x + 5, y + 3, 6, 4, theme === 7 ? '#aafaff' : '#ffb356');
+      rect(x + 7, y + 3, 2, 3, '#fff9c4');
+    } else {
+      rect(x + 7, y + 1, 2, 14, ink);
+      rect(x + 3, y + 13, 10, 2, dark);
+      rect(x + 9, y + 2, 6, 5, '#bc4140');
+      rect(x + 9, y + 3, 4, 1, '#ffb754');
+    }
+    return true;
+  }
+  if (t === 'G' && zone === 0) {
+    rect(x, y, 16, 16, ink);
+    for (let n = 0; n < 5; n++) rect(x + 3 + n, y + 10 - n, 10 - 2 * n, 1, '#ffdf76');
+    return true;
+  }
+  if (t === 'G' && caveFor(zone)) {
+    rect(x, y, 16, 16, '#211d36');
+    for (const u of [2, 12]) rect(x + u, y, 2, 16, '#ffb65c');
+    for (let v = 2; v < 16; v += 4) rect(x + 4, y + v, 8, 2, '#ffe898');
+    return true;
+  }
+  if (t === 'R') {
+    rect(x, y, 16, 16, '#997759');
+    for (const a of [1, 8]) rect(x, y + a, 16, 3, '#493843');
+    for (const a of [3, 11]) rect(x + a, y, 2, 16, '#e1debf');
+    return true;
+  }
+  if (t === 'q') {
+    rect(x, y, 16, 16, [14, 29, 30].includes(zone) ? '#665778' : theme === 7 ? '#8ec2e2' : '#73435a');
+    for (const a of [2, 7, 12]) {
+      const v = 3 + ((a + i + j) % 6);
+      rect(x + a, y + v, 2, 4, light);
+      rect(x + a, y + v, 1, 2, '#fff6bd');
+    }
+    return true;
+  }
+  if (t === 'r') {
+    rect(x, y, 16, 16, '#207e9a');
+    for (const a of [2, 7, 11]) {
+      rect(x + a, y + 6, 2, 7, '#41b69e');
+      rect(x + a + 1, y + 4, 2, 4, '#87d9b3');
+      rect(x + a, y + 3, 2, 2, '#ffa292');
+    }
+    return true;
+  }
+  if (t === 'h' && zone >= 11) {
+    rect(x, y, 16, 16, theme === 7 ? '#71b7bd' : theme === 6 ? '#9ea752' : '#65ad58');
+    for (const u of [0, 8]) {
+      for (const v of [0, 8]) {
+        drawSprite(x + u, y + v, ['l......l', 'gl..l.gl', 'dglglgld', '.dglgld.', '..dgld..', '...dd...'], {
+          g: '#27714c',
+          l: theme === 7 ? '#e7ffff' : '#daec78',
+          d: '#214f40',
+        });
+      }
+    }
+    return true;
+  }
+  if (t === 'G' && i === 29) {
+    rect(x, y, 16, 16, ink);
+    for (let n = 0; n < 5; n++) rect(x + 6 + n, y + 3 + n, 1, 10 - 2 * n, '#ffdf76');
+    return true;
+  }
+  if (t === 'G') {
+    rect(x, y, 16, 16, ink);
+    for (let n = 0; n < 5; n++) rect(x + 3 + n, y + 5 + n, 10 - 2 * n, 1, '#ffde70');
+    if (j === 1 || j === 2) {
+      rect(x + 2, y + 3, 12, 10, ink);
+      for (let n = 0; n < 5; n++) rect(x + 3 + n, y + 9 - n, 10 - 2 * n, 1, '#ffdf76');
+    }
+    return true;
+  }
+  if (!theme) return false;
+  if (t === 'L' || t === 'U') {
+    rect(x, y, 16, 16, dark);
+    if (t === 'U') {
+      for (let n = 0; n < 4; n++) {
+        rect(x + 1, y + n * 4, 14, 3, mid);
+        rect(x + 1, y + n * 4, 14, 1, '#ffe7b0');
+      }
+      return true;
+    }
+    for (let a = 0; a < 16; a += 4) {
+      rect(x + a, y + 3, 3, 9 + (a % 3), mid);
+      rect(x + a, y + 5, 1, 6, light);
+    }
+    rect(x, y, 16, 4, mid);
+    rect(x, y, 16, 1, grass);
+    rect(x, y + 3, 16, 1, dark);
+    for (let a = 0; a < 16; a += 4) {
+      rect(x + a, y + 1, 3, 1, light);
+      rect(x + a, y + 13, 3, 2, mid);
+    }
+    return true;
+  }
+  if (t === 'V') {
+    rect(x, y, 16, 16, '#ba3531');
+    for (let n = 0; n < 4; n++) {
+      rect(x + ((i + n * 3) % 10), y + n * 4, 6, 2, '#ff873c');
+      rect(x + ((i + n * 3) % 10), y + n * 4, 3, 1, '#ffe367');
+    }
+    return true;
+  }
+  if (t === 'T' && [2, 8, 9, 11].includes(theme)) return drawTerrain('L', x, y, i, j);
+  if (t === 'T' && [5, 6, 10].includes(theme)) {
+    rect(x, y, 16, 16, grass);
+    rect(x + 6, y + 3, 4, 13, dark);
+    rect(x + 7, y + 4, 2, 11, mid);
+    if (theme === 6) {
+      rect(x + 6, y + 1, 4, 13, '#28644a');
+      rect(x + 3, y + 5, 3, 5, '#468549');
+      rect(x + 5, y + 8, 7, 2, '#468549');
+      rect(x + 11, y + 3, 2, 7, '#28644a');
+      rect(x + 7, y + 1, 2, 2, '#e25951');
+    } else {
+      drawSprite(
+        x,
+        y,
+        [
+          '..ggg.....ggg..',
+          '.glllg.g.glllg.',
+          '....gllgllg....',
+          '..ggggglggggg..',
+          '.glllgggglllg..',
+          'ggggg.ggg.gggg.',
+          'g..g..ggg..g.g.',
+          '..g...ggg...g..',
+        ],
+        { g: '#245f48', l: '#79b94e' },
+      );
+    }
+    return true;
+  }
+  if (t === 'T' && theme === 7) {
+    rect(x, y, 16, 16, grass);
+    drawSprite(x, y, treeSprite, {
+      k: '#344962',
+      s: '#356182',
+      d: '#739fc1',
+      g: '#bdddea',
+      l: '#fff',
+      h: '#fff',
+      b: '#875737',
+      t: '#c39254',
+    });
+    return true;
+  }
+  if (t === 'w' && boat) {
+    rect(x, y, 16, 16, (i * 7 + j) % 5 ? '#3796bc' : '#418db4');
+    rect(x + 3, y + 5, 4, 1, '#82dedc');
+    rect(x + 7, y + 4, 3, 1, '#82dedc');
+    return true;
+  }
+  if ('.pfhX'.includes(t)) {
+    const color = t === 'p' ? path : grass;
+    rect(x, y, 16, 16, color);
+    for (let a = 0; a < 4; a++) {
+      rect(x + ((i * 3 + j + a * 7) % 14), y + ((j * 5 + i + a * 3) % 14), 2, 1, a % 2 ? '#38273724' : '#ffffff60');
+    }
+    if (t === 'h') {
+      for (const a of [1, 8]) {
+        for (const b of [1, 8]) {
+          drawSprite(x + a, y + b, ['l....l', 'gl..lg', '.gllg.', '..gg..'], {
+            l: light,
+            g: [1, 3, 10].includes(theme) ? '#367645' : dark,
+          });
+        }
+      }
+    }
+    if (t === 'f') {
+      for (const a of [2, 8]) {
+        rect(x + a, y + a, 4, 3, light);
+        rect(x + a + 1, y + a - 1, 2, 4, mid);
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+function drawTileDetails(t, a, b, i, j) {
+  const n = Math.abs(i * 47 + j * 89 + i * j * 3) % 37;
+  const p = (x, y, w, h, c) => rect(a + x, b + y, w, h, c);
+  if (t === 'w') {
+    const sea = boat || theme === 5;
+    for (const [dx, dy] of directions) {
+      const q = tiles[j + dy]?.[i + dx];
+      if (!q || 'wbG'.includes(q)) continue;
+      for (let z = 0; z < 16; z += 4) {
+        const d = 1 + ((z + n) % 3);
+        p(
+          dx < 0 ? 0 : dx > 0 ? 16 - d : z,
+          dy < 0 ? 0 : dy > 0 ? 16 - d : z,
+          dx ? d : 4,
+          dy ? d : 4,
+          sea ? '#a1f2de' : '#90e4df',
+        );
+      }
+    }
+    if (theme === 3 && n < 12) {
+      p(3, 6, 10, 5, '#246756');
+      p(4, 5, 8, 4, '#74ae65');
+      p(8, 4, 3, 2, '#ffd3ec');
+    }
+    if (sea && n < 4) {
+      p(4, 9, 7, 2, '#3989a2');
+      p(6, 7, 2, 4, '#64c1bd');
+      p(10, 6, 2, 4, '#64c1bd');
+    }
+  }
+  if (t === 'p' && theme) {
+    for (const [dx, dy] of directions) {
+      if ('.fh'.includes(tiles[j + dy]?.[i + dx] || '!')) {
+        p(dx > 0 ? 15 : 0, dy > 0 ? 15 : 0, dx ? 1 : 16, dy ? 1 : 16, '#532c272e');
+      }
+    }
+    if (zone < 11 && n < 17) {
+      p(2, 3, 6, 2, '#ffffff3b');
+      p(7, 9, 7, 2, '#ffffff45');
+      p(7, 11, 6, 1, '#67483626');
+    }
+  }
+  if (t === 'L' && tiles[j - 1]?.[i] !== 'L') {
+    p(0, 0, 16, 2, theme === 7 ? '#fff' : theme === 1 ? '#608c40' : '#fff4cd61');
+    if (n % 4 === 0) {
+      p(3, 4, 2, 5, '#29212a66');
+      p(5, 8, 2, 3, '#29212a66');
+    }
+    if ([11, 7, 9].includes(theme) && n < 9) {
+      p(5, 6, 4, 7, '#4b7bad');
+      p(6, 4, 2, 8, '#a2edff');
+      p(9, 8, 2, 5, '#e1fdff');
+    }
+  }
+  if (t === 'T' && [0, 1, 3].includes(theme) && n < 9) {
+    for (const z of [3, 8, 11]) p(z, 4 + ((z * n) % 6), 2, 2, theme === 3 ? '#85d5bb' : n % 2 ? '#ffb770' : '#fbdf93');
+  }
+  if (!'.fh'.includes(t) || (t === 'h' && zone >= 11)) return;
+  if (theme === 6 || theme === 5) {
+    if (t !== 'h') {
+      p(2, 8, 7, 1, '#ffffff66');
+      p(9, 7, 5, 1, '#ffffff66');
+      p(3, 9, 6, 1, '#97553142');
+    }
+    if (n === 4) {
+      p(5, 5, 6, 4, '#b5764c');
+      p(6, 4, 4, 4, '#ffe1bb');
+      p(7, 5, 1, 3, '#e49883');
+    }
+  } else if (theme === 7) {
+    if (n % 4 === 0) {
+      p(2, 10, 12, 2, '#a6cde9');
+      p(3, 8, 10, 3, '#fff');
+      p(6, 7, 5, 1, '#fff');
+    }
+    if (t === 'f') {
+      p(8, 4, 1, 7, '#88bddd');
+      p(5, 7, 7, 1, '#88bddd');
+      p(7, 6, 3, 3, 'white');
+    }
+  } else if (theme === 8 || theme === 11 || theme === 2) {
+    if (n % 3 === 0) {
+      p(4, 9, 9, 3, '#3e2c3a78');
+      p(5, 7, 6, 4, '#665264');
+      p(6, 7, 4, 1, '#cfbda7');
+    }
+    if (theme === 8 && n < 7) {
+      p(1, 4, 6, 1, '#ffb55a');
+      p(6, 5, 2, 3, '#ec6444');
+      p(7, 8, 5, 1, '#ffb55a');
+    }
+  } else if (t === 'f' || n === 8) {
+    for (const z of [3, 10]) {
+      p(z, 7, 1, 6, '#397744');
+      p(z - 2, 10, 3, 1, '#528445');
+      p(z - 1, 5, 3, 3, theme === 3 ? '#aa6441' : n % 2 ? '#ff96ad' : '#fffbd1');
+      p(z, 6, 1, 1, '#ffd156');
+    }
+  } else if (n < 7 && t === '.') {
+    p(4, 8, 2, 3, '#376d483d');
+    p(7, 7, 1, 3, '#376d4855');
+    p(10, 9, 1, 2, '#376d4844');
+  }
+}
+
+// Gebouwen
+function drawHouse(x, y, k) {
+  const colors = [
+    ['#a33f42', '#dc6251', '#ff9671'],
+    ['#355780', '#508bcc', '#90c9e6'],
+    ['#376a52', '#56a975', '#9cdb84'],
+    ['#9b5b32', '#df9742', '#ffce62'],
+    ['#953653', '#d75978', '#ffa7a1'],
+  ][k];
+  rect(x + 3, y + 24, 74, 40, ink);
+  rect(x + 5, y + 26, 70, 35, '#f5e1af');
+  rect(x + 5, y + 55, 70, 6, '#b58d67');
+  for (let i = 0; i < 7; i++) rect(x + 6 + i * 10, y + 56, 8, 1, '#e3bc85');
+  rect(x + 5, y + 32, 70, 4, '#c9a477');
+  for (const a of [9, 53]) {
+    rect(x + a, y + 39, 18, 14, ink);
+    rect(x + a + 1, y + 40, 16, 12, '#fcf2ce');
+    rect(x + a + 2, y + 41, 14, 9, '#70b3cb');
+    rect(x + a + 2, y + 41, 14, 2, '#426887');
+    rect(x + a + 8, y + 40, 2, 11, '#fff4cf');
+    rect(x + a + 2, y + 45, 14, 1, '#fff4cf');
+    rect(x + a - 1, y + 52, 20, 2, '#875937');
+  }
+  rect(x + 31, y + 38, 18, 26, ink);
+  rect(x + 33, y + 40, 14, 23, '#9b6040');
+  rect(x + 35, y + 42, 10, 8, '#592f2d');
+  rect(x + 36, y + 43, 8, 6, '#f8ce77');
+  rect(x + 35, y + 53, 10, 8, '#b8784e');
+  rect(x + 43, y + 53, 2, 2, '#ffe58c');
+  rect(x + 30, y + 62, 20, 2, '#e3c18e');
+  rect(x + 58, y + 1, 10, 17, ink);
+  rect(x + 60, y + 2, 6, 14, '#b87050');
+  rect(x + 57, y, 12, 4, ink);
+  rect(x + 58, y + 1, 10, 2, '#dd9267');
+  for (let r = 0; r < 5; r++) {
+    const u = x + 8 - r * 2,
+      v = y + 5 + r * 5,
+      w = 64 + r * 4;
+    rect(u, v, w, 8, ink);
+    rect(u + 1, v + 1, w - 2, 5, colors[0]);
+    rect(u + 2, v + 1, w - 4, 3, colors[1]);
+    rect(u + 2, v + 1, w - 4, 1, colors[2]);
+    for (let a = 5 + (r % 2) * 4; a < w - 2; a += 8) rect(u + a, v + 2, 1, 3, colors[0]);
+  }
+  rect(x, y + 31, 80, 3, ink);
+  rect(x + 1, y + 31, 78, 1, colors[2]);
+  if ([1, 3, 4].includes(k)) {
+    rect(x + 31, y + 14, 18, 15, ink);
+    rect(x + 32, y + 15, 16, 13, '#fff1c9');
+    if (k === 1 && zone) {
+      rect(x + 35, y + 17, 10, 7, ink);
+      rect(x + 37, y + 19, 6, 6, '#f6ac39');
+      rect(x + 39, y + 25, 2, 2, ink);
+    } else if (k === 1) {
+      rect(x + 38, y + 17, 4, 9, '#4286a3');
+      rect(x + 35, y + 20, 10, 4, '#4286a3');
+    }
+    if (k === 3) {
+      rect(x + 35, y + 20, 10, 6, '#b46c37');
+      rect(x + 37, y + 17, 6, 4, '#db9243');
+    }
+    if (k === 4) {
+      drawSprite(
+        x + 35,
+        y + 18,
+        ['.rrr..rrr.', 'rrrrrrrrrr', 'rrrrrrrrrr', '.rrrrrrrr.', '..rrrrrr..', '...rrrr...', '....rr....'],
+        { r: '#c74362' },
+      );
+    }
+  }
+}
+
+function drawRoofDetails(x, y) {
+  if (theme === 7) {
+    for (let r = 0; r < 5; r++) {
+      const u = x + 8 - r * 2,
+        v = y + 6 + r * 5;
+      rect(u, v, 64 + r * 4, 3, '#eaf9ff');
+      rect(u + 3, v, 24, 1, '#fff');
+    }
+    for (let a = 3; a < 79; a += 6) rect(x + a, y + 31, 2, 2 + (a % 5), '#c8ebff');
+  } else if (theme === 5 || theme === 4 || theme === 10) {
+    for (let a = 7; a < 73; a += 6) {
+      rect(x + a, y + 32, 6, 5, a % 12 === 7 ? '#fdf6cf' : '#399da3');
+      rect(x + a + 1, y + 37, 4, 1, ink);
+    }
+  } else if (theme === 6) {
+    for (let a = 6; a < 74; a += 8) {
+      rect(x + a, y + 29, 6, 3, '#f3d09a');
+      rect(x + a + 2, y + 29, 2, 2, '#874134');
+    }
+  } else if (theme === 1 || theme === 3) {
+    for (const a of [5, 70]) {
+      for (let v = 0; v < 15; v += 3) {
+        rect(x + a + (v % 4), y + 33 + v, 3, 4, '#407744');
+        rect(x + a + (v % 4), y + 33 + v, 2, 2, '#91c962');
+      }
+    }
+  }
+}
+
+function drawFacade(x, y, k) {
+  const c = zoneColors[zone],
+    trim = [
+      '#f5d7a8',
+      '#d4e59b',
+      '#f2bf89',
+      '#c9afe0',
+      '#c7e9ef',
+      '#ffdeb1',
+      '#f5c070',
+      '#dbeef7',
+      '#b2a1ad',
+      '#ddcaee',
+      '#92e1d1',
+    ][zone];
+  if (k === 1 && zone > 0 && zone <= 8) {
+    rect(x, y + 5, 80, 29, ink);
+    rect(x + 2, y + 7, 76, 24, c);
+    for (let i = 0; i < 80; i += 8) {
+      const h = [
+        0,
+        Math.abs(5 - i / 8),
+        i % 16 ? 0 : 6,
+        i % 24 ? 1 : 7,
+        Math.round(3 + 3 * Math.sin(i)),
+        i / 12,
+        Math.min(i / 4, 6),
+        i % 16 ? 6 : 1,
+        Math.abs(i - 40) / 7,
+      ][zone];
+      rect(x + i, y + 7 - h, 8, h + 4, ink);
+      rect(x + i + 1, y + 8 - h, 6, h + 2, trim);
+    }
+    for (const i of [3, 65]) {
+      rect(x + i, y + 25, 12, 38, ink);
+      rect(x + i + 2, y + 27, 8, 34, c);
+      rect(x + i, y + 28, 12, 3, trim);
+      rect(x + i, y + 56, 12, 4, trim);
+    }
+    for (const i of [15, 54]) drawEmblem(x + i, y + 17, zone, trim);
+    rect(x + 28, y + 9, 24, 22, ink);
+    rect(x + 30, y + 11, 20, 18, '#fff6d8');
+    drawEmblem(x + 33, y + 14, zone, c, 2);
+    rect(x + 29, y + 35, 22, 3, c);
+    return;
+  }
+  if (k >= 3) {
+    const base = k === 4 ? '#d6445d' : '#276aa8';
+    rect(x + 1, y + 7, 78, 25, ink);
+    rect(x + 3, y + 9, 74, 21, base);
+    for (let i = 5; i < 76; i += 7) rect(x + i, y + 10, 4, 16, '#ffffff25');
+    rect(x + 28, y + 6, 24, 24, ink);
+    rect(x + 30, y + 8, 20, 20, '#fffae5');
+    if (k === 4) {
+      rect(x + 32, y + 15, 16, 6, base);
+      rect(x + 37, y + 10, 6, 16, base);
+      for (const i of [5, 71]) rect(x + i, y + 35, 4, 24, base);
+    } else {
+      rect(x + 36, y + 11, 8, 7, base);
+      rect(x + 38, y + 13, 4, 4, '#fff');
+      rect(x + 33, y + 16, 14, 9, base);
+      rect(x + 35, y + 18, 10, 5, '#ffcf68');
+      for (let i = 4; i < 76; i += 6) rect(x + i, y + 31, 6, 6, i % 12 === 4 ? '#fff9cf' : base);
+    }
+    rect(x + 10, y + 54, 16, 3, c);
+    rect(x + 54, y + 54, 16, 3, c);
+    return;
+  }
+  for (const i of [4, 72]) rect(x + i, y + 34, 4, 21, c);
+  rect(x + 6, y + 34, 68, 3, trim);
+  rect(x + 27, y + 37, 3, 24, c);
+  rect(x + 49, y + 37, 3, 24, c);
+  for (let i = 0; i < 1 + (zone % 4); i++) {
+    const u = x + 9 + i * 7;
+    rect(u, y + 15, 6, 8, ink);
+    rect(u + 1, y + 16, 4, 6, trim);
+  }
+  if (zone % 2 === 1) {
+    rect(x + 8, y + 53, 19, 4, '#714931');
+    for (let i = 10; i < 26; i += 4) rect(x + i, y + 51, 3, 3, '#eb7482');
+  }
+  if (k === 2) {
+    rect(x + 52, y + 13, 11, 10, ink);
+    rect(x + 54, y + 15, 7, 6, '#a6d7f0');
+  }
+}
+
+// Binnenruimtes
+function drawFurniture(x, y, t) {
+  rect(x, y, 16, 16, ink);
+  rect(x + 1, y + 1, 14, 13, '#d79456');
+  rect(x + 1, y + 2, 14, 2, '#f2c581');
+  if (t === 'K') {
+    for (const r of [2, 8]) {
+      for (let i = 0; i < 5; i++) rect(x + 1 + i * 3, y + r, 2, 5, ['#ec9a63', '#83b6ac', '#f2d480', '#c86a60', '#95b97b'][i]);
+    }
+  }
+  if (t === 'B') {
+    rect(x + 1, y + 1, 14, 14, '#faf1d4');
+    rect(x + 3, y + 2, 10, 4, 'white');
+    rect(x + 1, y + 7, 14, 8, '#7699d1');
+    rect(x + 1, y + 8, 14, 2, '#a8c9ea');
+  }
+  if (t === 'P') {
+    rect(x + 1, y + 1, 14, 14, '#396745');
+    rect(x + 3, y + 2, 6, 8, '#9dc95f');
+    rect(x + 8, y + 5, 6, 6, '#64af61');
+    rect(x + 4, y + 10, 8, 5, '#c6774b');
+  }
+  if (t === 'C') {
+    rect(x + 2, y, 12, 10, ink);
+    rect(x + 3, y + 1, 10, 8, '#e4e9e2');
+    rect(x + 4, y + 2, 8, 6, '#4a7c8f');
+    rect(x + 4, y + 11, 8, 2, '#fff6df');
+  }
+  if (t === 'S') {
+    rect(x + 4, y + 3, 8, 8, ink);
+    rect(x + 5, y + 4, 6, 6, '#75c6c7');
+    rect(x + 6, y + 5, 2, 2, '#eefcf8');
+  }
+}
+
+function drawRoom(x, y) {
+  rect(0, 0, game.width, game.height, '#25323a');
+  rect(x, y, 176, 160, '#815b44');
+  rect(
+    x + 16,
+    y + 5,
+    144,
+    139,
+    roomIndex === 4
+      ? '#d9ece7'
+      : roomIndex === 3
+        ? '#e4cbaa'
+        : [
+            '#eac18a',
+            '#c8d694',
+            '#c6a889',
+            '#bcadcc',
+            '#cde1e0',
+            '#eccf98',
+            '#e6b16e',
+            '#cedff1',
+            '#c4a49a',
+            '#bac2db',
+            '#b6dab0',
+          ][zone],
+  );
+  for (let j = 2; j < 9; j++) {
+    rect(x + 16, y + j * 16, 144, 1, '#79554446');
+    for (let i = 1; i < 9; i++) rect(x + i * 16 + 4 + (j % 2) * 8, y + j * 16, 1, 16, '#79554426');
+  }
+  rect(x + 16, y + 5, 144, 26, '#f2e7cb');
+  for (const u of [48, 112]) {
+    rect(x + u, y + 11, 16, 16, ink);
+    rect(x + u + 1, y + 12, 14, 14, '#8dc7d7');
+    rect(x + u + 7, y + 11, 2, 16, 'white');
+    rect(x + u, y + 18, 16, 2, 'white');
+  }
+  const rx = x + 32 + ((zone + roomIndex) % 3) * 16;
+  rect(rx, y + 80, 80, 48, '#fff0bf');
+  rect(rx + 2, y + 82, 76, 44, roomIndex === 4 ? '#db6476' : roomIndex === 3 ? '#3786ac' : zoneColors[zone]);
+  for (let i = 0; i < 5; i++) rect(rx + 6 + i * 15, y + 86, 6, 3, '#ffffff90');
+  if (zone > 0 && zone <= 8) drawEmblem(x + 81, y + 12, zone, zoneColors[zone], 2);
+  rect(x + 80, y + 144, 16, 16, '#f7dfaa');
+  for (let i = 0; i < 4; i++) rect(x + 84 + i, y + 149 + i, 8 - i * 2, 1, ink);
+  const [a, b, , list] = rooms[roomIndex];
+  list.forEach(([u, v, t]) => drawFurniture(x + u * 16, y + v * 16, t));
+  drawCharacter(x + 16 * a, y + 16 * b, staffKey());
+  if (roomIndex >= 3) {
+    const color = roomIndex === 4 ? '#d33758' : '#3873b2';
+    rect(x + 48, y + 75, 80, 5, color);
+    rect(x + 79, y + 9, 18, 18, '#fff');
+    if (roomIndex === 4) {
+      rect(x + 86, y + 10, 4, 15, color);
+      rect(x + 81, y + 15, 14, 4, color);
+      rect(x + 82, y + 46, 12, 5, '#fff');
+      rect(x + 86, y + 47, 4, 3, color);
+    } else {
+      rect(x + 82, y + 15, 12, 10, color);
+      rect(x + 85, y + 11, 6, 5, color);
+      for (let n = 0; n < 4; n++) {
+        rect(x + 51 + 10 * n, y + 68, 5, 5, ['#cd5c47', '#68b565', '#fff08c', '#59aade'][n]);
+      }
+    }
+  }
+}
+
+const emblems = [
+  '',
+  '0001100/0011111/0111110/0110100/0011000/0100000',
+  '0011100/0111110/1110111/1101011/0111110/0011100',
+  '0011100/0111110/1011101/1111111/1101011/1001001',
+  '0001000/0011100/0111110/1111111/1111111/0111110',
+  '0000110/1111001/0000110/1111111/0000010/0001100',
+  '0001000/0011100/0110110/1100011/0110110/0011100',
+  '1001001/0101010/1111111/0011100/0101010/1001001',
+  '0001000/0011010/1011110/1110111/1100011/0111110',
+];
+
+function drawEmblem(x, y, z, c, size = 1) {
+  emblems[z].split('/').forEach((s, j) =>
+    [...s].forEach((v, i) => {
+      if (v === '1') rect(x + i * size, y + j * size, size, size, c);
+    }),
+  );
+}
+
+function drawGym(a, b) {
+  const c = zoneColors[zone],
+    open = profile.solved.includes(zone);
+  rect(0, 0, game.width, game.height, '#1c2b38');
+  rect(a, b, 176, 240, ink);
+  rect(a + 2, b + 2, 172, 236, c);
+  for (let j = 1; j <= 13; j++) {
+    for (let i = 1; i <= 9; i++) {
+      const u = a + i * 16,
+        v = b + j * 16;
+      const motif = [
+        false,
+        (i + j) % 3 === 0,
+        i % 3 === 0 && j % 3 === 0,
+        i === j % 9,
+        Math.abs(i - 5) === j % 4,
+        i % 2 === 0 && j % 3 === 1,
+        (i + j) % 4 === 1,
+        (i * j) % 5 === 1,
+        (i + j) % 2 === 0,
+      ][zone];
+      rect(u, v, 16, 16, motif ? c : '#f0dfb8');
+      rect(u + 1, v + 1, 15, 15, motif ? '#ffffff30' : '#fff4d2');
+      if (motif) drawEmblem(u + 4, v + 5, zone, '#fffada');
+      if (i === 5) rect(u + 1, v, 14, 16, c);
+    }
+  }
+  for (let i = 1; i < 10; i++) {
+    const u = a + 16 * i;
+    if (i === 5 && open) continue;
+    rect(u, b + 64, 16, 16, ink);
+    for (const j of [1, 6, 11]) rect(u + j, b + 65, 3, 14, i === 5 ? '#ffcd58' : c);
+  }
+  drawEmblem(a + 81, b + 3, zone, '#fffad1', 2);
+  if (!open) {
+    rect(a + 80, b + 80, 16, 16, ink);
+    rect(a + 82, b + 82, 12, 12, '#ffc752');
+    drawEmblem(a + 85, b + 85, zone, ink);
+  }
+  drawGymScenery(a, b);
+  gymSquads[zone].forEach(([u, v], k) => {
+    drawCharacter(a + u * 16, b + v * 16, 'gym' + zone + '_' + k);
+  });
+  drawCharacter(a + 80, b + 32, 'boss' + zone);
+  rect(a + 80, b + 224, 16, 16, '#fff2bb');
+  for (let i = 0; i < 4; i++) rect(a + 84 + i, b + 229 + i, 8 - i * 2, 1, ink);
+}
+
+function drawGymScenery(a, b) {
+  for (const pos of gymObstacles[zone].split(' ')) {
+    const x = a + Number(pos[0]) * 16,
+      y = b + parseInt(pos[1], 16) * 16;
+    if (zone === 1) drawTile('T', x, y, 3, 3);
+    if (zone === 2 || zone === 6) drawTerrain('L', x, y, 3, 3);
+    if (zone === 3) {
+      rect(x, y, 16, 16, '#412f5c');
+      rect(x + 3, y + 8, 10, 7, '#9985ac');
+      rect(x + 5, y + 5, 6, 6, '#a993c8');
+      rect(x + 7, y + 2, 2, 3, '#9bffe5');
+    }
+    if (zone === 4) {
+      rect(x, y, 16, 16, '#4084bd');
+      for (const j of [3, 9]) {
+        rect(x + 2, y + j, 6, 1, '#a1f4ef');
+        rect(x + 8, y + j + 1, 6, 1, '#cfffff');
+      }
+    }
+    if (zone === 5) {
+      rect(x + 2, y + 2, 12, 12, ink);
+      drawEmblem(x + 5, y + 5, 5, '#c1ffff');
+    }
+    if (zone === 7) {
+      rect(x, y, 16, 16, '#4178a6');
+      rect(x + 1, y + 1, 14, 12, '#abe4ff');
+      rect(x + 2, y + 2, 10, 2, 'white');
+      rect(x + 4, y + 4, 2, 4, '#fff');
+    }
+    if (zone === 8) drawTerrain('V', x, y, 3, 3);
+  }
+}
+
+// Figuren
+function drawPlayer(x, y, d, k = 0, f = 0) {
+  const pal = {
+    k: '#242c36',
+    h: ['#256f7c', '#854067', '#8c633e', '#a94744'][k],
+    l: ['#50b8ad', '#f290ab', '#d8a253', '#ee8461'][k],
+    s: '#ffd199',
+    a: '#b9734e',
+    b: '#394b68',
+    r: '#f5b941',
+  };
+  let rows = [
+    '.....kkkkkk.....',
+    '....kllllllk....',
+    '...kllhhhhhhk...',
+    '...klhhhhhhhk...',
+    '..kkhhkkkkhhkk..',
+    '..khkksssskkhk..',
+    '..kaksksskskak..',
+    '...kassssssak...',
+    '....kksaasskk...',
+    '...khkrrrrkhk...',
+    '..klhkhllhkhlk..',
+    '..kskhhllhhksk..',
+    '...kkbbbbbbkk...',
+    '....kbbkkbbk....',
+    '....kkkkkkkk....',
+  ];
+  if (d === 0) {
+    rows.splice(
+      4,
+      9,
+      '..khhhhhhhhhhk..',
+      '..khhhhhhhhhhk..',
+      '..kahhhhhhhhak..',
+      '...khhhhhhhhk...',
+      '....kkkkkkkk....',
+      '...khkrrrrkhk...',
+      '..klkaaaaakhlk..',
+      '..kskaarraaksk..',
+      '...kkkaaaakk....',
+    );
+  }
+  if (d === 1 || d === 2) {
+    rows = [
+      '.....kkkkkk.....',
+      '....kllllllk....',
+      '...kllhhhhhhk...',
+      '..kllhhhhhhhk...',
+      '..kkkkhhhhhhk...',
+      '...ksskkhhhhk...',
+      '...ksksakhhhk...',
+      '...ksssakkkk....',
+      '....ksskkhk.....',
+      '....krrrkhak....',
+      '....khllkaak....',
+      '....khsskaak....',
+      '....kbbbbkk.....',
+      '....kbbkbk......',
+      '....kkkkkk......',
+    ];
+    if (d === 2) rows = rows.map(s => [...s].reverse().join(''));
+  }
+  if (f) {
+    rows[13] = f === 1 ? '...kbbkkbbk.....' : '.....kbbkkbbk...';
+    rows[14] = f === 1 ? '...kkk..kkk.....' : '.....kkk..kkk...';
+  }
+  rect(x + 3, y + 13, 10, 3, '#36573866');
+  drawSprite(x, y - 1, rows, pal);
+}
+
+// Kleine figuren gebruiken dezelfde kleuren als de portretten.
+function drawCharacter(a, b, key) {
+  const c = lookOf(cast.get(key)),
+    { coat, skin, hair, accent, look: l } = c,
+    d = hairStyles[l],
+    o = '#212339';
+  function r(i, j, w, h, v) {
+    rect(a + i, b + j, w, h, v);
+  }
+  r(2, 13, 12, 3, '#182c363d');
+  r(4, 11, 8, 5, o);
+  r(7, 14, 2, 2, '#53636b');
+  r(2, 8, 12, 6, o);
+  r(3, 9, 10, 4, coat);
+  r(7, 10, 2, 3, accent);
+  r(3, 12, 2, 1, skin);
+  r(11, 12, 2, 1, skin);
+  r(2, 1, 12, 8, o);
+  r(4, 0, 8, 10, o);
+  r(3, 2, 10, 6, hair);
+  r(4, 4, 8, 5, skin);
+  r(5, 5, 1, 2, o);
+  r(10, 5, 1, 2, o);
+  r(4, 1, 8, 3, hair);
+  r(4 + (d % 6), 3, 2, 2, hair);
+  if ([1, 3, 5, 7].includes(d)) for (const i of [2, 12]) r(i, 4, 2, 7, hair);
+  if (d === 1 || d === 7) r(9, -2, 4, 4, hair);
+  if (d === 2 || d === 8) r(4, 8, 8, 2, hair);
+  if ([4, 6, 9, 11].includes(d) || l === 13) {
+    r(3, 0, 10, 3, coat);
+    r(2, 2, 12, 1, accent);
+  }
+  if (l === 12) {
+    r(3, -1, 10, 4, '#fff');
+    r(6, 0, 4, 1, coat);
+    r(7, -1, 2, 3, coat);
+    r(5, 10, 6, 2, 'white');
+  }
+  if (l === 13) {
+    r(5, 10, 6, 4, accent);
+    r(6, 11, 4, 2, coat);
+  }
+  if (l >= 14 && l < 27) {
+    r(3, 1, 10, 1, accent);
+    r(6, -1, 4, 3, accent);
+    r(4, 9, 8, 1, accent);
+    if (l === 21 || l === 25) for (const i of [4, 7, 10]) r(i, -2, 2, 3, hair);
+  }
+  if (l >= 27) {
+    r(3, 6, 10, 4, coat);
+    r(4, 6, 8, 1, accent);
+    r(6, 10, 4, 2, accent);
+    if (l === 33) r(1, 1, 14, 2, accent);
+  }
+}
+
+function drawPortrait(container, key) {
+  const c = lookOf(cast.get(key)),
+    { hair: h, skin: s, coat: k, accent: a, look: l } = c,
+    d = hairStyles[l],
+    o = '#1e2035',
+    w = '#fff6de';
+  const canvas = addElement(container, 'canvas', '', 'portrait');
+  canvas.width = 104;
+  canvas.height = 72;
+  const g = canvas.getContext('2d');
+  function r(x, y, b, t, v) {
+    g.fillStyle = v;
+    g.fillRect(x, y, b, t);
+  }
+  function band(y, half, col, offset = 0) {
+    r(52 - half + offset, y, half * 2, 1, col);
+  }
+  function slab(x, y, b, t, v) {
+    r(x + 1, y, b - 2, t, o);
+    r(x, y + 1, b, t - 2, o);
+    r(x + 2, y + 2, b - 4, t - 4, v);
+  }
+  function gem(x, y, v, n = 4) {
+    for (let i = -n; i <= n; i++) r(x - n + Math.abs(i), y + i, (n - Math.abs(i)) * 2 + 1, 1, v);
+  }
+  r(0, 0, 104, 72, o);
+  for (let i = 0; i < 72; i++) {
+    r(0, i, 104, 1, k);
+    r(0, i, 104, 1, i < 32 ? '#17193266' : '#141a3440');
+    r(0, i, Math.max(0, 74 - i), 1, '#ffffff14');
+    r(92 - (i % 25), i, 12, 1, '#ffffff13');
+  }
+  for (let i = 0; i < 12; i++) {
+    const x = (i * 41 + 7) % 104,
+      y = (i * 23 + 4) % 63;
+    if (x < 28 || x > 76) {
+      r(x - 2, y, 5, 1, a);
+      r(x, y - 2, 1, 5, a);
+    }
+  }
+  if ([1, 3, 5, 7, 10].includes(d)) {
+    slab(31, 17, 42, 46, h);
+    r(33, 23, 5, 32, '#140f2944');
+  }
+  if ([1, 7, 10].includes(d)) {
+    slab(56, 3, 16, 14, h);
+    r(59, 12, 11, 3, a);
+  }
+  for (let i = 0; i < 23; i++) {
+    const b = Math.min(34, 9 + i * 2);
+    band(49 + i, b, o);
+    if (i > 1) band(49 + i, b - 2, k);
+  }
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? 27 : 69;
+    r(x, 59, 8, 13, '#140e2855');
+    r(x, 59, 8, 2, a);
+    for (let i = 0; i < 14; i++) {
+      r(51 + side * (17 - i), 52 + i, 4, 2, a);
+      r(51 + side * (18 - i), 54 + i, 2, 1, o);
+    }
+  }
+  r(46, 45, 12, 12, o);
+  r(48, 46, 8, 9, s);
+  r(48, 47, 8, 5, '#63202a49');
+  for (const x of [33, 65]) {
+    slab(x, 30, 6, 10, s);
+    if (c.n % 2) gem(x + 3, 40, a, 2);
+  }
+  for (let j = 0; j < 37; j++) {
+    const b = Math.min(16, 8 + j, 7 + Math.floor((36 - j) * 1.24));
+    band(14 + j, b, o);
+    if (j > 1 && j < 35) {
+      band(14 + j, b - 2, s);
+      r(52 + b - 6, 14 + j, 4, 1, '#70263a35');
+    }
+  }
+  for (let j = 0; j < 17; j++) {
+    const b = Math.min(18, 9 + j * 2);
+    band(10 + j, b, o);
+    if (j > 1) band(10 + j, b - 2, h);
+  }
+  for (let j = 0; j < 4; j++) {
+    const x = 36 + 7 * j,
+      depth = 2 + ((d * 3 + j * 5) % 8);
+    for (let i = 0; i < depth; i++) r(x + i, 24 + i, Math.max(1, 8 - i), 1, h);
+  }
+  for (let i = 0; i < 3; i++) r(39 + i * 5, 16 - i, 4, 2, '#ffffff37');
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? 41 : 55;
+    r(x, 32, 8, 5, w);
+    r(x + (side < 0 ? 4 : 1), 32, 3, 5, o);
+    r(x, 31, 8, 2, o);
+    r(x + 1, 29, 6, 1, h);
+    r(x + (side < 0 ? 4 : 1), 33, 1, 1, 'white');
+    r(x, 38, 5, 1, '#b538454f');
+  }
+  r(50, 38, 3, 2, '#913c3c4d');
+  r(49, 43, 6, 1, o);
+  if (c.n % 3 === 0) r(54, 42, 2, 1, o);
+  if ([2, 8].includes(d)) {
+    for (let i = 0; i < 8; i++) {
+      band(44 + i, 12 - i, h);
+      if (i < 3) band(44 + i, 5 - i, s);
+    }
+    r(49, 44, 6, 1, o);
+  }
+  if (d === 6 || d === 11 || l === 13) {
+    for (const x of [39, 54]) {
+      r(x, 30, 11, 1, o);
+      r(x, 37, 11, 1, o);
+      r(x, 31, 1, 6, o);
+      r(x + 10, 31, 1, 6, o);
+    }
+    r(50, 32, 4, 1, o);
+  }
+  if (l < 12 && [0, 4, 6, 9, 11].includes(d)) {
+    slab(35, 12, 34, 11, k);
+    r(31, 20, 36, 3, a);
+    gem(52, 17, a, 3);
+  }
+  if (l === 12) {
+    slab(36, 8, 32, 14, w);
+    r(50, 11, 4, 9, k);
+    r(47, 14, 10, 3, k);
+    r(41, 61, 22, 11, w);
+    gem(52, 63, k);
+  }
+  if (l === 13) {
+    slab(34, 9, 36, 13, k);
+    r(30, 20, 40, 4, a);
+    r(39, 59, 26, 13, a);
+    r(44, 63, 16, 8, k);
+    r(46, 65, 11, 1, w);
+  }
+  if (l === 14) {
+    for (let j = 0; j < 3; j++) gem(33 + j * 5, 20 - j * 4, a, 4);
+    gem(39, 16, '#ffb366', 3);
+  }
+  if (l === 15) {
+    slab(34, 9, 36, 14, '#916242');
+    slab(46, 10, 12, 12, a);
+    r(50, 13, 4, 5, w);
+  }
+  if (l === 16) {
+    for (const x of [33, 65]) {
+      r(x, 15, 6, 29, h);
+      gem(x + 2, 43, a, 4);
+    }
+    gem(52, 24, a);
+  }
+  if (l === 17) {
+    slab(31, 7, 42, 15, w);
+    r(34, 19, 36, 4, o);
+    gem(52, 15, a);
+  }
+  if (l === 18) {
+    for (let i = 0; i < 15; i++) r(65 + i, 23 - i, 5, 2, a);
+    r(36, 22, 33, 3, k);
+  }
+  if (l === 19) {
+    for (let i = 0; i < 4; i++) {
+      r(33 + i, 10 + 3 * i, 37 - i * 2, 4, i % 2 ? a : k);
+    }
+    r(63, 21, 6, 28, a);
+  }
+  if (l === 20 || l === 26) {
+    for (let i = 0; i < 5; i++) gem(36 + 8 * i, 16, i % 2 ? w : a, i === 2 ? 8 : 5);
+    r(35, 18, 34, 3, a);
+  }
+  if (l === 21 || l === 25) {
+    for (let j = 0; j < 6; j++) {
+      for (let i = 0; i < 12; i++) r((33 + j * 6 + i / 2) | 0, 20 - i, 7 - Math.floor(i / 2), 1, j % 2 ? h : a);
+    }
+  }
+  if (l === 22) {
+    r(36, 30, 32, 8, o);
+    r(41, 33, 8, 2, a);
+    r(55, 33, 8, 2, a);
+  }
+  if (l === 23) {
+    slab(32, 13, 40, 11, '#93b7c7');
+    r(49, 9, 6, 16, a);
+  }
+  if (l === 24) {
+    for (const i of [32, 68]) for (let j = 0; j < 5; j++) gem(i, 19 + j * 6, j % 2 ? k : a, 4);
+  }
+  if (l >= 27) {
+    r(37, 38, 30, 7, k);
+    r(41, 45, 22, 4, k);
+    r(45, 49, 14, 3, k);
+    for (let i = 0; i < 8; i++) {
+      r(43 + i, 39 + i, 3, 1, a);
+      r(59 - i, 39 + i, 3, 1, a);
+    }
+    if (l === 33) {
+      r(31, 18, 42, 4, a);
+      slab(37, 5, 30, 14, o);
+      gem(52, 15, a, 4);
+      r(65, 21, 4, 30, a);
+    } else {
+      r(35, 21, 34, 3, a);
+      r(36 + (l - 27) * 5, 16, 4, 9, k);
+    }
+  }
+  if (l !== 12 && l !== 13) {
+    gem(52, 63, o, 6);
+    gem(52, 63, a, 4);
+    gem(51, 62, w, 1);
+  }
+  if (l >= 14 && l <= 21) {
+    emblems[l - 13].split('/').forEach((line, j) =>
+      [...line].forEach((v, i) => {
+        if (v === '1') r(64 + i, 63 + j, 1, a);
+      }),
+    );
+  }
+}
+
+function drawFollower(ox, oy, px, py, f) {
+  const p = activeProfile(),
+    id = previewId || (p.follow && p.party[0]?.id);
+  if (!previousTile || !id) return;
+  const t = Math.min(1, Math.abs(px - playerX) + Math.abs(py - playerY));
+  const [u, v] = previousTile,
+    dx = playerX - u,
+    dy = playerY - v;
+  if (Math.abs(dx) + Math.abs(dy) !== 1) return;
+  const a = Math.round(ox + 16 * (u + t * dx)),
+    b = Math.round(oy + 16 * (v + t * dy));
+  const src = monsterArt(id, dy < 0, true, f === 1 ? 1 : 0);
+  rect(a + 3, b + 13, 10, 2, '#192a3744');
+  ctx.drawImage(src, a, b - (f ? 1 : 0));
+}
+
+// Wegversperringen. t loopt van 0 naar 1 terwijl de versperring verdwijnt.
+const roadblockTime = 1100;
+function drawBoulder(x, y) {
+  const half = [3, 5, 6, 7, 7, 8, 8, 8, 8, 8, 8, 7, 7, 6, 4];
+  half.forEach((w, j) => {
+    rect(x + 8 - w, y + j, w * 2, 1, ink);
+    if (j === 0 || j === 14) return;
+    rect(x + 9 - w, y + j, w * 2 - 2, 1, j > 10 ? '#6d5a55' : '#927469');
+    if (j < 9) rect(x + 9 - w, y + j, w, 1, '#b39a88');
+  });
+  rect(x + 4, y + 2, 5, 2, '#d8c4ac');
+  for (const [i, j] of [
+    [9, 4],
+    [10, 5],
+    [9, 6],
+    [10, 7],
+    [11, 8],
+  ]) {
+    rect(x + i, y + j, 1, 2, '#4f3f40');
+  }
+}
+function drawIceBlock(x, y, mitten) {
+  rect(x, y - 6, 16, 21, '#3f7299');
+  rect(x + 1, y - 5, 14, 19, '#9bdcf5');
+  rect(x + 1, y - 5, 14, 4, '#e9fbff');
+  rect(x + 1, y + 11, 14, 3, '#6db7dc');
+  rect(x + 3, y + 1, 2, 7, '#ffffffc0');
+  rect(x + 6, y + 1, 1, 4, '#ffffffc0');
+  if (!mitten) return;
+  rect(x + 6, y + 2, 6, 6, '#c8443f');
+  rect(x + 4, y + 4, 3, 3, '#c8443f');
+  rect(x + 6, y + 8, 6, 2, '#fff0c4');
+}
+function drawLog(x, y, w) {
+  rect(x, y, w, 9, ink);
+  rect(x + 1, y + 1, w - 2, 7, '#875737');
+  rect(x + 1, y + 1, w - 2, 2, '#b98251');
+  for (let i = 8; i < w - 6; i += 9) rect(x + i, y + 4 + (i % 2), 5, 1, '#5c3a2a');
+  rect(x, y, 7, 9, ink);
+  rect(x + 1, y + 1, 5, 7, '#e8c088');
+  rect(x + 2, y + 3, 3, 3, '#b98251');
+}
+function drawRoadblock(block, ox, oy, t) {
+  const tick = Math.floor(performance.now() / 500) % 2;
+  const xs = block.cells.map(c => ox + c[0] * 16);
+  const ys = block.cells.map(c => oy + c[1] * 16);
+  const solid = ['logs', 'boulders', 'ice'].includes(block.kind);
+  const shake = solid && t > 0 && t < 0.45 ? (Math.floor(t * 40) % 2 ? 1 : -1) : 0;
+
+  if (solid && t >= 0.45) {
+    // Brokken vliegen alle kanten op
+    const p = (t - 0.45) / 0.55;
+    const colors = { logs: ['#875737', '#56a555'], boulders: ['#927469', '#d8c4ac'], ice: ['#9bdcf5', '#ffffff'] }[block.kind];
+    ctx.globalAlpha = 1 - p;
+    xs.forEach((x, k) => {
+      for (let i = 0; i < 9; i++) {
+        const angle = i * 0.7 + k;
+        const u = x + 6 + Math.cos(angle) * p * (14 + i * 3);
+        const v = ys[k] + 6 + Math.sin(angle) * p * 16 - Math.sin(p * Math.PI) * 14;
+        rect(Math.round(u), Math.round(v), 3 + (i % 3), 3 + (i % 2), colors[i % 2]);
+      }
+    });
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (block.kind === 'boulders') xs.forEach((x, k) => drawBoulder(x + shake, ys[k]));
+  if (block.kind === 'ice') xs.forEach((x, k) => drawIceBlock(x + shake, ys[k], k === 1));
+  if (block.kind === 'logs') {
+    drawLog(xs[0] + 3 + shake, ys[0] - 3, 44);
+    drawLog(xs[0] - 1 - shake, ys[0] + 5, 47);
+    for (const i of [14, 30, 41]) {
+      rect(xs[0] + i, ys[0] - 6, 5, 4, '#39784b');
+      rect(xs[0] + i + 1, ys[0] - 7, 3, 3, '#82c75a');
+    }
+  }
+
+  // Mensen en monsters hupsen weg en vervagen
+  const hop = t ? Math.round(Math.abs(Math.sin(t * Math.PI * 4)) * 6) : 0;
+  ctx.globalAlpha = Math.min(1, (1 - t) * 2);
+  if (block.kind === 'people') xs.forEach((x, k) => drawCharacter(x, ys[k] - hop - Math.round(t * 14), block.who[k]));
+  if (block.monster) {
+    const id = species.find(e => e?.name === block.monster).id;
+    if (block.kind === 'critters') {
+      xs.forEach((x, k) => {
+        rect(x + 3, ys[k] + 13, 10, 2, '#192a3744');
+        ctx.drawImage(monsterArt(id, false, true), x + Math.round((k - 1) * t * 26), ys[k] - hop - (t ? 0 : (tick + k) % 2));
+      });
+    } else ctx.drawImage(monsterArt(id, t === 0), xs[0] - 8 + Math.round(t * 30), ys[0] - 44 - hop - (t ? 0 : tick));
+  }
+  ctx.globalAlpha = 1;
+
+  const cx = Math.round((xs[0] + xs.at(-1)) / 2) + 5;
+  const top = ys[0] - (block.kind === 'sleeper' ? 48 : 13);
+  if (t) return;
+  if (canClear(block)) {
+    rect(cx - 1, top - 1, 8, 10, ink);
+    rect(cx, top, 6, 8, '#ffe27b');
+    rect(cx + 2, top + 1, 2, 4, ink);
+    rect(cx + 2, top + 6, 2, 1, ink);
+  } else if (block.kind === 'sleeper') {
+    // Zzz
+    for (const [i, j] of [
+      [16, 8],
+      [22, 1 - tick],
+    ]) {
+      rect(cx + i, top + j, 5, 1, '#ffffff');
+      rect(cx + i + 2, top + j + 1, 2, 1, '#ffffff');
+      rect(cx + i + 1, top + j + 2, 2, 1, '#ffffff');
+      rect(cx + i, top + j + 3, 5, 1, '#ffffff');
+    }
+  }
+}
+
+function requestDraw() {
+  clearTimeout(idleTimer);
+  if (panel.hidden && !frameRequest && !document.hidden) frameRequest = requestAnimationFrame(draw);
+}
+function draw(time) {
+  frameRequest = 0;
+  if (clearing && time - clearing.start >= roadblockTime) finishClearing();
+  if (!panel.hidden || document.hidden) return;
+  let px = playerX,
+    py = playerY,
+    f = 0;
+  if (step) {
+    const t = Math.max(0, Math.min(1, (time - step.start) / step.duration));
+    px += (step.u - playerX) * t;
+    py += (step.v - playerY) * t;
+    f = t < 0.8 ? 1 + (stepCount % 2) : 0;
+    if (t === 1) {
+      previousTile = [playerX, playerY];
+      playerX = step.u;
+      playerY = step.v;
+      step = null;
+      updateLocation();
+      if (tryEncounter()) return;
+      if (held >= 0) {
+        const old = roomIndex,
+          oldZone = zone;
+        tryStep(held);
+        if (old !== roomIndex || zone !== oldZone) return;
+      }
+    }
+  }
+  const w = game.width,
+    h = game.height;
+  let ox = Math.round(w / 2 - 8 - px * 16),
+    oy = Math.round(h / 2 - 8 - py * 16);
+  idleMotion = false;
+  if (isGym()) {
+    ox = Math.round((w - 176) / 2);
+    oy = Math.round((h - 240) / 2);
+    drawGym(ox, oy);
+  } else if (roomIndex >= 0) {
+    ox = Math.round((w - 176) / 2);
+    oy = Math.round((h - 160) / 2);
+    drawRoom(ox, oy);
+  } else {
+    for (let j = Math.floor(-oy / 16); j * 16 + oy < h; j++) {
+      for (let i = Math.floor(-ox / 16); i * 16 + ox < w; i++) {
+        const t = tiles[j]?.[i] || 'T';
+        if (t === 'w' && !boat) idleMotion = true;
+        drawTile(t, ox + i * 16, oy + j * 16, i, j);
+        drawTileDetails(t, ox + i * 16, oy + j * 16, i, j);
+      }
+    }
+    houses.forEach(([u, v], k) => {
+      const a = ox + 16 * u,
+        b = oy + 16 * v;
+      if (a < w && a > -80 && b < h && b > -64) {
+        drawHouse(a, b, k);
+        drawRoofDetails(a, b);
+        drawFacade(a, b, k);
+      }
+    });
+    npcs.forEach(([u, v, key]) => {
+      const a = ox + 16 * u,
+        b = oy + 16 * v;
+      if (a < -16 || a > w || b < -16 || b > h) return;
+      drawCharacter(a, b, key);
+      if (zone >= 11 && !key.startsWith('home') && !profile.wins.includes(zone + ':' + key)) {
+        rect(a + 5, b - 10, 6, 8, ink);
+        rect(a + 7, b - 9, 2, 4, '#ffe27b');
+        rect(a + 7, b - 4, 2, 1, '#ffe27b');
+      }
+    });
+  }
+  if (roomIndex < 0) {
+    for (const block of activeRoadblocks()) {
+      idleMotion = true;
+      drawRoadblock(block, ox, oy, clearing?.block === block ? Math.max(0.01, (time - clearing.start) / roadblockTime) : 0);
+    }
+  }
+  drawFollower(ox, oy, px, py, f);
+  drawPlayer(Math.round(ox + px * 16), Math.round(oy + py * 16), facing, profile.coat, f);
+  if (roomIndex < 0 && tiles[playerY][playerX] === 'h') {
+    const a = ox + Math.round(px * 16),
+      b = oy + Math.round(py * 16);
+    for (const n of [1, 4, 9, 13]) {
+      rect(a + n, b + 12, 2, 4, '#27714c');
+      rect(a + n, b + 11, 1, 2, '#daec78');
+    }
+  }
+  if (boat && 'wr'.includes(tiles[playerY]?.[playerX])) {
+    const a = ox + Math.round(px * 16),
+      b = oy + Math.round(py * 16);
+    rect(a - 2, b + 12, 20, 3, ink);
+    rect(a, b + 13, 16, 4, '#a35935');
+    rect(a, b + 13, 16, 1, '#ffdb8d');
+    rect(a + 2, b + 17, 12, 1, ink);
+  }
+  viewX = ox;
+  viewY = oy;
+  skyFrame();
+  if (step || clearing) requestDraw();
+  else if (idleMotion && talk.hidden) idleTimer = setTimeout(requestDraw, 500);
+}
+
+/* 13. Tijd en weer ========================================================= */
+
+let weatherTimer;
+function localWeather(ms) {
+  if (roomIndex >= 0) return 'Binnen';
+  if (caveFor(zone)) return 'Grot';
+  if (!profile.weather) return 'Helder';
+  if (forcedWeather) return forcedWeather;
+  const cycle = Math.floor(ms / 120000);
+  const roll = (cycle * 37 + theme * 19) % 100;
+  if (theme === 7) return 'Sneeuw';
+  if (zone === 6 || zone === 21) return roll < 30 ? 'Zandstorm' : 'Helder';
+  if (theme === 8) return roll < 62 ? 'Asregen' : 'Helder';
+  if (theme === 3) return roll < 65 ? 'Mist' : 'Regen';
+  if (boat || [4, 5, 10].includes(theme)) return roll < 24 ? 'Zeenevel' : roll < 46 ? 'Regen' : 'Helder';
+  return roll < 19 ? 'Regen' : roll < 29 ? 'Mist' : 'Helder';
+}
+
+function skyFrame() {
+  clearTimeout(weatherTimer);
+  if (!panel.hidden || document.hidden) return;
+  const w = game.width,
+    h = game.height,
+    now = new Date(),
+    ms = +now,
+    hr = overrideHour < 0 ? now.getHours() + now.getMinutes() / 60 : overrideHour;
+  const weather = localWeather(ms);
+  let night = Math.min(1, Math.max(0, (Math.abs(hr - 12.5) - 5) / 3)),
+    warm = Math.max(0, 1 - Math.abs(Math.abs(hr - 12.5) - 6.3) / 1.6);
+  const msg =
+    String(Math.floor(hr)).padStart(2, '0') +
+    ':' +
+    String(Math.round(hr * 60) % 60).padStart(2, '0') +
+    ' · ' +
+    weather +
+    (forcedWeather || overrideHour >= 0 ? ' · DEV' : '');
+  if ($('clock').textContent !== msg) $('clock').textContent = msg;
+  skyCtx.clearRect(0, 0, w, h);
+  function F(x, y, a, b, c) {
+    skyCtx.fillStyle = c;
+    skyCtx.fillRect(Math.floor(x), Math.floor(y), a, b);
+  }
+  function veil(c) {
+    F(0, 0, w, h, c);
+  }
+  if (roomIndex >= 0) {
+    weatherTimer = setTimeout(skyFrame, 10000);
+    return;
+  }
+  if (weather === 'Grot') {
+    veil('#18153744');
+    night = 0;
+  } else {
+    if (warm) veil('rgba(255,123,48,' + warm * 0.29 + ')');
+    if (night) veil('rgba(22,25,97,' + night * 0.58 + ')');
+  }
+  if (night > 0.36) {
+    for (const [u, v] of houses) {
+      for (const off of [11, 55]) {
+        const a = viewX + u * 16 + off,
+          b = viewY + v * 16 + 41;
+        F(a - 3, b - 3, 20, 16, '#ffe59923');
+        for (const i of [0, 8]) for (const j of [0, 5]) F(a + i, b + j, 6, 4, j ? '#fff3a7' : '#ffc760');
+      }
+    }
+  }
+  const tick = ms / 1000;
+  if (weather === 'Mist' || weather === 'Zeenevel') {
+    veil('#c3e3ed22');
+    for (let i = 0; i < 18; i++) {
+      const a = ((i * 57 + tick * 6) % (w + 120)) - 120,
+        b = (i * 83) % h;
+      F(a, b, 110, 11, '#e1faff23');
+      F(a + 12, b - 4, 85, 19, '#e1faff1c');
+    }
+  } else if (weather === 'Regen') veil('#223c622b');
+  else if (weather === 'Zandstorm') veil('#e29d4247');
+  else if (weather === 'Asregen') veil('#57233526');
+  else if (weather === 'Sneeuw') veil('#d0f4ff15');
+  for (let i = 0; i < 82; i++) {
+    const a = (i * 137) % w,
+      b = (i * 173) % h,
+      s = 1 + (i % 7) * 0.09;
+    if (weather === 'Sneeuw' || weather === 'Asregen') {
+      const u = (a + tick * 6 + 5 * Math.sin(tick + i) + w) % w,
+        v = (b + tick * 21 * s) % h,
+        z = i % 3 ? 1 : 2;
+      F(u, v, z, z, weather === 'Sneeuw' ? '#ffffffed' : i % 4 ? '#312638ab' : '#ffab60');
+    } else if (weather === 'Regen') {
+      const u = w - ((a + tick * 47 * s) % w),
+        v = (b + tick * 167 * s) % h;
+      F(u, v, 1, 3, '#dbf7ff99');
+      F(u - 1, v + 3, 1, 3, '#dbf7ff88');
+    } else if (weather === 'Zandstorm') {
+      const u = (a + tick * 121 * s) % w,
+        v = b + Math.sin(tick * 3 + i) * 3;
+      F(u, v, 3 + (i % 11), 1, i % 3 ? '#ffe9a778' : '#94572e55');
+    }
+  }
+  weatherTimer = setTimeout(
+    skyFrame,
+    ['Helder', 'Grot'].includes(weather) ? 5000 : weather.endsWith('nevel') || weather === 'Mist' ? 200 : 80,
+  );
+}
+
+/* 14. Lopen en gebruiken =================================================== */
+
+let afterTalk = null; // Wordt uitgevoerd zodra je het bericht wegtikt
+function showMessage(text, then = null) {
+  stopWalking();
+  afterTalk = then;
+  talk.textContent = text;
+  talk.hidden = false;
+}
+function updateLocation() {
+  $('label').textContent = roomIndex >= 0 ? houses[roomIndex][2] : titleOf(zone);
+}
+function isBlocked(u, v) {
+  const t = tiles[v]?.[u];
+  return !t || 'TXDFGsLVM'.includes(t) || (t === 'w' && !boat) || npcs.some(isAt(u, v)) || !!roadblockAt(u, v);
+}
+const doorAt = (u, v) => houses.findIndex(([x, y]) => x + 2 === u && y + 3 === v);
+
+function useDoor(k) {
+  if (!canEnterGym(k)) return;
+  stopWalking();
+  previousTile = null;
+  step = null;
+  if (k < 0) {
+    playerX = houses[roomIndex][0] + 2;
+    playerY = houses[roomIndex][1] + 4;
+    facing = 3;
+  } else {
+    playerX = 5;
+    playerY = 8;
+    facing = 0;
+  }
+  roomIndex = k;
+  if (isGym()) {
+    playerY = 13;
+    if (!profile.solved.includes(zone)) {
+      showMessage(
+        trialNames[zone] + ' · ' + gymTypes[zone] + '\nPraat met de trainers en gebruik het gouden paneel om de poort te openen.',
+      );
+    }
+  }
+  updateLocation();
+  save();
+  requestDraw();
+}
+
+function startStep(u, v) {
+  step = { u, v, start: performance.now(), duration: running || profile.speed ? 90 : 165 };
+  stepCount++;
+  profile.walked++;
+}
+function tryStep(d) {
+  if (step || clearing || d < 0 || !talk.hidden || !panel.hidden) return;
+  facing = d;
+  const u = playerX + directions[d][0];
+  const v = playerY + directions[d][1];
+  requestDraw();
+  if (isGym()) return gymWalk(u, v);
+  if (roomIndex >= 0) {
+    if (u === 5 && v === 9) return useDoor(-1);
+    const room = rooms[roomIndex];
+    if (u < 1 || u > 9 || v < 2 || v > 8 || isAt(u, v)(room) || room[3].some(isAt(u, v))) return;
+  } else {
+    const t = tiles[v]?.[u];
+    if (t === 'D' && d === 0) return useDoor(doorAt(u, v));
+    if (t === 'G') return enterZone(...gates.find(isAt(u, v)).slice(2), true);
+    const block = roadblockAt(u, v);
+    if (block) return meetRoadblock(block);
+    if (isBlocked(u, v)) return;
+  }
+  startStep(u, v);
+}
+
+// De A-knop
+function interact() {
+  if (!panel.hidden) return;
+  if (!talk.hidden) {
+    talk.hidden = true;
+    const then = afterTalk;
+    afterTalk = null;
+    requestDraw();
+    return then?.();
+  }
+  if (step || clearing) return;
+  const u = playerX + directions[facing][0];
+  const v = playerY + directions[facing][1];
+  if (isGym()) gymAction(u, v);
+  else if (roomIndex >= 0) interactInside(u, v);
+  else interactOutside(u, v);
+}
+function interactInside(u, v) {
+  const p = activeProfile();
+  const room = rooms[roomIndex];
+  if (u === 5 && v === 9) return useDoor(-1);
+  if (roomIndex >= 3 && v === 4 && u >= 3 && u <= 7 && playerY === 5) {
+    if (roomIndex === 3) return openMenu('Winkel');
+    p.party.forEach(mon => (mon.hp = mon.max));
+    save();
+    return showMessage(
+      p.party.length
+        ? 'Isa · Je hele team is weer gezond!'
+        : 'Isa · Welkom bij de verpleegpost. Neem straks je team mee voor verzorging.',
+    );
+  }
+  if (isAt(u, v)(room)) {
+    if (roomIndex === 1 && !demo) {
+      if (zone === 0 && !profile.starter) return openMenu('Starter kiezen', false);
+      if (zone === 10 && profile.elite === 5 && starters.some(id => !profile.caught.includes(id))) {
+        return openMenu('Starter kiezen', true);
+      }
+    }
+    if (roomIndex === 1 && zone === 9) return challenge(staffKey());
+    return showMessage(room[2]);
+  }
+  const item = room[3].find(isAt(u, v));
+  if (item) {
+    showMessage(
+      {
+        K: 'Een plank vol veldgidsen.',
+        P: 'Een goed verzorgde plant.',
+        B: 'Een zacht bed.',
+        t: 'Een stevige houten tafel.',
+        S: 'Er glinstert een steen in het potje.',
+        C: 'Het scherm toont de acht bakens van Lindeval.',
+      }[item[2]],
+    );
+  }
+}
+function interactOutside(u, v) {
+  const block = roadblockAt(u, v);
+  if (block) return meetRoadblock(block);
+  const person = npcs.find(isAt(u, v));
+  if (person) {
+    const [, , key, text] = person;
+    return text ? showMessage(cast.get(key).name + ' · ' + text) : challenge(key);
+  }
+  const sign = signs.find(isAt(u, v));
+  if (sign) return showMessage(sign[2]);
+  const t = tiles[v]?.[u];
+  if (t === 'G') return enterZone(...gates.find(isAt(u, v)).slice(2));
+  if (t === 'D') return useDoor(doorAt(u, v));
+  if (inHabitat()) return tryEncounter(true);
+  const text = {
+    M: boat
+      ? 'Een boei markeert de vaargeul.'
+      : caveFor(zone)
+        ? 'Een lamp wijst de weg naar de volgende ladder.'
+        : 'De vlaggen markeren het hoofdpad.',
+    r: 'Een rif vol schuilplaatsen.',
+    q: 'Tussen de kristallen klinkt geritsel.',
+    T: 'De bomen staan dicht op elkaar.',
+    h: 'Het gras ritselt.',
+    w: 'Het water is helder en koud.',
+    F: 'Een houten hek.',
+  }[t];
+  if (text) showMessage(text);
+}
+
+/* 15. Invoer en start ====================================================== */
+
+function stopWalking() {
+  finger = null;
+  held = -1;
+  pad.hidden = true;
+}
+function releaseControls() {
+  stopWalking();
+  running = false;
+  $('b').classList.remove('active');
+}
+
+$('dev').hidden = !DEV;
+$('dev').onclick = () => openMenu('Testmenu');
+$('open').onclick = () => openMenu();
+$('panel-back').onclick = goBack;
+$('panel-close').onclick = closePanel;
+talk.onclick = interact;
+
+$('a').onpointerdown = interact;
+$('b').onpointerdown = e => {
+  if (!talk.hidden) return interact();
+  e.currentTarget.setPointerCapture(e.pointerId);
+  running = true;
+  $('b').classList.add('active');
+};
+$('b').onlostpointercapture = () => {
+  running = false;
+  $('b').classList.remove('active');
+};
+
+// Het richtingskruis verschijnt onder je vinger.
+game.onpointerdown = e => {
+  if (!talk.hidden) return interact();
+  if (finger !== null) return;
+  finger = e.pointerId;
+  game.setPointerCapture(finger);
+  const r = game.getBoundingClientRect();
+  dragStart = [e.clientX, e.clientY];
+  pad.style.left = Math.max(66, Math.min(r.width - 66, e.clientX - r.left)) + 'px';
+  pad.style.top = Math.max(66, Math.min(r.height - 66, e.clientY - r.top)) + 'px';
+  pad.hidden = false;
+  for (const el of pad.children) el.classList.remove('on');
+};
+game.onpointermove = e => {
+  if (finger !== e.pointerId) return;
+  const dx = e.clientX - dragStart[0];
+  const dy = e.clientY - dragStart[1];
+  let d = -1;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) >= 10) d = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 0 : 3;
+  if (held === d) return;
+  held = d;
+  [...pad.children].forEach((el, i) => el.classList.toggle('on', i === d));
+  tryStep(d);
+};
+game.onlostpointercapture =
+  game.onpointercancel =
+  game.onpointerup =
+    e => {
+      if (e.pointerId === finger) stopWalking();
+    };
+
+const keyDirections = { ArrowUp: 0, ArrowLeft: 1, ArrowRight: 2, ArrowDown: 3, w: 0, a: 1, d: 2, s: 3 };
+
+window.onkeydown = e => {
+  const typing = ['INPUT', 'SELECT'].includes(e.target.tagName);
+  const d = keyDirections[e.key];
+  if (!panel.hidden) {
+    if (e.key === 'Escape' || (e.key === 'm' && !typing)) return e.key === 'm' ? closePanel() : goBack();
+    if (currentPage.name === 'Kaart' && (d === 1 || d === 2)) selectStop(selectedStop + (d === 1 ? -1 : 1));
+    return;
+  }
+  const action = ['Enter', ' ', 'z'].includes(e.key);
+  const run = ['Shift', 'x'].includes(e.key);
+  if (d !== undefined || action || run || e.key === 'Escape') e.preventDefault();
+  if (e.repeat) return;
+  if (!talk.hidden && (action || run || e.key === 'Escape')) interact();
+  else if (e.key === 'm' || e.key === 'Escape') openMenu();
+  else if (d !== undefined) {
+    held = d;
+    tryStep(d);
+  } else if (action) interact();
+  else if (run) running = true;
+};
+window.onkeyup = e => {
+  if (keyDirections[e.key] === held) held = -1;
+  if (['Shift', 'x'].includes(e.key)) running = false;
+};
+
+window.onblur = () => {
+  releaseControls();
+  save();
+};
+window.onpagehide = save;
+document.onvisibilitychange = () => {
+  releaseControls();
+  if (document.hidden) {
+    save();
+    clearTimeout(weatherTimer);
+    clearTimeout(idleTimer);
+    cancelAnimationFrame(frameRequest);
+    frameRequest = 0;
+  } else requestDraw();
+};
+function resize() {
+  if (!game.clientWidth) return;
+  const height = Math.round((208 * game.clientHeight) / game.clientWidth);
+  if (game.width === 208 && game.height === height) return;
+  game.width = skyCanvas.width = 208;
+  game.height = skyCanvas.height = height;
+  requestDraw();
+}
+new ResizeObserver(resize).observe(game);
+
+resize();
+applySettings();
+restorePlace();
+if (!profile.starter && !profile.walked) {
+  showMessage('Welkom in Lindeval! Ga naar Mees in het veldstation, rechtsboven in het dorp. Daar kies je je eerste reisgenoot.');
+}
+    </script>
+  </body>
+</html>
