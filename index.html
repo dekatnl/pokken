@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Lindeval" />
     <meta name="theme-color" content="#172e36" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-    <title>Lindeval • 0.8</title>
+    <title>Lindeval • 1.4</title>
     <style>
       :root {
         --ink: #20363a;
@@ -579,6 +579,29 @@
 #panel .attacks button{font:800 14px system-ui;text-align:left;border-left:6px solid var(--element);padding:6px;min-height:64px}
 #panel .attacks small{font:600 11px/1.25 system-ui}
 .maneuver{margin-top:8px}
+
+.goods12{display:flex;align-items:center;gap:12px;text-align:left}
+.goods12 .orb12{width:42px;height:42px;flex-shrink:0;image-rendering:pixelated}
+#panel .nav12 button,#panel .maneuver button{font:bold 12px system-ui}
+.nav12{margin-bottom:10px}
+.trade12{display:flex;gap:6px;margin-top:8px}
+#panel .trade12 button{flex:1;font:bold 13px system-ui}
+#panel .goodsBtn{margin:0 0 7px;width:100%;font:bold 15px system-ui;padding:8px}
+#panel .goodsBtn small,.goods12 small{font:500 12px/1.35 system-ui}
+#panel details{margin:10px 0;padding:7px;font:600 13px system-ui}
+#panel summary{padding:9px 0;cursor:pointer}
+#panel .fightLog{font-size:12px;height:65px}
+#panel .attacks small{font-size:11px}
+#panel .drawer12{max-height:37dvh;overflow:auto;overscroll-behavior:contain}
+ 
+#panel .profile14{background:linear-gradient(130deg,#17344b,#214b4c);color:#fff3ce;padding:13px;border-color:#102337;font:600 14px system-ui}
+#panel .profile14 small{color:#b4efe0}
+.profile14 .meter{height:7px;margin-top:8px}
+.value14{display:grid;grid-template-columns:1.75fr .6fr 1fr .8fr;align-items:center;gap:6px;margin:6px 0;font:600 12px system-ui}
+.lake14{height:105px;border:3px solid #142d41;border-radius:10px;overflow:hidden;position:relative;background:repeating-linear-gradient(175deg,transparent 0 11px,#a0f8ff38 11px 14px),linear-gradient(#88d8eb,#086193)}
+.band14{height:100%;position:absolute;background:#58f39888;border-inline:2px solid #cfff92}
+.float14{position:absolute;top:39%;width:18px;height:29px;border:3px solid #102638;border-radius:45%;background:linear-gradient(#ff653c 45%,white 45%);transform:translateX(-50%);box-shadow:0 6px 0 #163c6866}
+#panel .grid button{overflow-wrap:anywhere}
 </style>
   </head>
   <body>
@@ -1341,6 +1364,7 @@ function buildZone(id) {
     furnishRooms();
   } else if (id <= 10) buildVillage(id);
   else buildRoute(id);
+  makeField14();
 }
 
 function enterZone(id, x, y, keepWalking = false) {
@@ -1354,6 +1378,7 @@ function enterZone(id, x, y, keepWalking = false) {
   roomIndex = -1;
   clearing = null;
   buildZone(id);
+  if(id<11)addOnce(activeProfile().journal14,id);
   // Kom je van de andere kant, dan sta je voor de versperring en er niet in.
   const [dx, dy] = roadblockAt(x, y) ? (roadblockAt(x, y).away ?? [0, 1]) : [0, 0];
   playerX = x + dx;
@@ -1747,9 +1772,134 @@ const addOnce = (a, id) => {
   if (!a.includes(id)) a.push(id);
 };
 
+const traits14=[['Evenwichtig',-1,-1],['Dapper',0,4],['Geduldig',1,0],['Nieuwsgierig',2,1],['Bedachtzaam',3,2],['Speels',4,3],['Vurig',0,3],['Verlegen',4,0],['Koppig',1,2],['Dromerig',2,4],['Trouw',3,1]];
+const statNames14=['Aanval','Verdediging','Sp. aanval','Sp. verdediging','Snelheid'];
+const talents14=[
+ ['Tweede adem','Bij minder dan ⅓ HP doe je 25% extra schade.'],
+ ['Steenhuid','Ontvang 15% minder fysieke schade.'],
+ ['Prismavacht','Ontvang 15% minder speciale schade.'],
+ ['Scherp oog','Je trefkans stijgt met 8 procentpunten.'],
+ ['Sluipjager','Je kans op een kritieke treffer verdubbelt.'],
+ ['Lentekiem','Herstel na iedere beurt 4% HP.'],
+ ['Gifvrij','Immuun voor vergiftiging.'],
+ ['Nachtloper','Na zonsondergang ben je 20% sneller.'],
+ ['Vlamvast','Immuun voor brand.'],
+ ['Leergierig','Verdien 20% meer XP.']
+];
+const equipment14=[
+ ['Krachtband',170,0,'12% meer fysieke aanval'],
+ ['Kristallen lens',170,0,'12% meer speciale aanval'],
+ ['Bergvest',210,1,'12% meer verdediging'],
+ ['Maanmantel',210,1,'12% meer speciale verdediging'],
+ ['Windveer',240,2,'15% meer snelheid'],
+ ['Ervaringsbel',360,3,'25% meer XP'],
+ ['Gelukslint',280,2,'Dubbele groei van vriendschap'],
+ ['Dauwdruppel',450,4,'Herstelt 5% HP per beurt']
+];
+function individual(m,old=false){
+ if(!m.traits14){
+  m.traits14=true;m.nature=Math.floor(Math.random()*traits14.length);
+  m.genes=Array.from({length:5},()=>Math.floor(Math.random()*16));
+  m.perk=(species[m.id].root+Math.floor(Math.random()*3)*3)%talents14.length;
+  m.gear=-1;m.bond??=20;m.rare=!old&&Math.random()<1/256
+ }
+ return m
+}
+function kit14(p){
+ p.gear14??=equipment14.map((_,i)=>i===0?1:0);
+ p.crystals??=1;p.finds??=[];p.tools14??=[true,false,false,false,false];p.rod??=0;
+ p.fish14??=0;p.towns14??={};p.journal14??=[];
+}
+for(let p of [profile,sample]){
+ kit14(p);for(let m of [...p.party,...p.box])individual(m,true)
+}
+function monLabel(m){return (m.rare?'✦ ':'')+(m.nick||species[m.id].name)}
+function friendship(m,n){m.bond=Math.min(100,m.bond+n*(m.gear===6?2:1))}
+function evolve14(m,p){
+ const old=m.max;
+ m.id++;m.max=12+m.level*3+Math.floor(species[m.id].stats[0]/3);
+ if(m.hp)m.hp=Math.min(m.max,m.hp+Math.max(0,m.max-old));
+ addOnce(p.seen,m.id);addOnce(p.caught,m.id);
+ return species[m.id].name
+}
+function evolution14(m,p,index){
+ const e=species[m.id];if(!e.next)return;
+ const need=e.stage?90:65,lv=Math.max(2,e.next-5),ready=m.level>=lv,stone=p.crystals>0;
+ addTitle('Evolutie');
+ addNote('Automatisch op level '+e.next+'. Vanaf level '+lv+' kun je eerder evolueren met '+need+' vriendschap of één groeisteen.');
+ const go=useStone=>{
+  if(m.id!==e.id||!ready||(useStone?!p.crystals:m.bond<need))return;
+  if(useStone)p.crystals--;
+  evolve14(m,p);prep(m);save();refreshMenu()
+ };
+ const choice=addWide('Evolueren · '+(m.bond>=need?'Vriendschap':'Groeisteen × '+p.crystals),()=>{
+  choice.textContent='Bevestig → '+species[e.id+1].name;
+  choice.onclick=()=>go(m.bond<need)
+ });
+ choice.disabled=!ready||(!stone&&m.bond<need)
+}
+function identity14(p,m,index){
+ const n=traits14[m.nature],a=talents14[m.perk];
+ const box=addCard();box.classList.add('profile14');
+ addElement(box,'strong',n[0]+(m.rare?' · ✦ Prisma':''));
+ addElement(box,'small',n[1]<0?'Evenwichtige waarden':statNames14[n[1]]+' +10% · '+statNames14[n[2]]+' −10%');
+ addElement(box,'p',a[0]+' · '+a[1]);
+ const bond=addElement(box,'div','♥ '+m.bond+' / 100 · '+(m.bond>=80?'Beste maatjes':m.bond>=50?'Vertrouwd':'In training'));
+ const bar=addElement(box,'div','','meter');bar.style.cssText='--val:'+m.bond+'%;--ink:#ee7882';
+ addElement(box,'small','Samen lopen en vechten bouwt vertrouwen op. Vanaf 80 krijg je 5% extra schade.');
+ const grid=addGrid();
+ addButton(grid,'Bijnaam',()=>openMenu('Bijnaam',index));
+ addButton(grid,m.gear<0?'Uitrusten':equipment14[m.gear][0],()=>openMenu('Uitrusting',index));
+ evolution14(m,p,index)
+}
+function nickname14(p,index){
+ const m=p.party[index];
+ addNote('Kies een naam voor '+species[m.id].name+'. Leeg laten herstelt de soortnaam.');
+ const el=addElement(panelBody,'input');el.value=m.nick||'';el.placeholder=species[m.id].name;el.maxLength=12;el.style.cssText='font-size:17px;width:100%;margin-bottom:12px;padding:12px';
+ const commit=()=>{m.nick=el.value.trim().slice(0,12);save();goBack()};
+ el.onkeydown=e=>{if(e.key==='Enter')commit()};addWide('Opslaan',commit,'primary')
+}
+function gear14(p,index){
+ const m=p.party[index];
+ setHeading(monLabel(m));addNote('Eén voorwerp per monster. Bij wisselen gaat het oude terug in je tas.');
+ function equip(i){
+  if(i>=0&&!p.gear14[i])return;
+  if(m.gear>=0)p.gear14[m.gear]++;
+  if(i>=0)p.gear14[i]--;
+  m.gear=i;save();goBack()
+ }
+ if(m.gear>=0)addWide(equipment14[m.gear][0]+' afdoen',()=>equip(-1));
+ equipment14.forEach(([title,,,desc],i)=>{
+  let b=addWide(title+' × '+p.gear14[i]+' · '+desc,()=>equip(i));b.disabled=!p.gear14[i]
+ })
+}
+function values14(m){
+ const card=addCard(),v=combatStats(m);
+ addElement(card,'strong','Waarden en individueel talent');
+ statNames14.forEach((s,i)=>{
+  const row=addElement(card,'div','','value14');addElement(row,'span',s);addElement(row,'b',v[i]+'');
+  const bar=addElement(row,'div','','meter');bar.style.cssText='--val:'+m.genes[i]/15*100+'%;--ink:#26b69c';
+  addElement(row,'small',m.genes[i]+'/15')
+ });
+ addElement(card,'small','De balkjes tonen aangeboren talent. De waarden links ervan tellen ook level, karakter en uitrusting mee.');
+ addElement(card,'small',(m.ball!=null?capsules[m.ball][0]+' · ':'')+(m.origin||'Lindeval')+(m.gear>=0?' · '+equipment14[m.gear][0]:''));
+ addWide('Typegids en spelregels',()=>openMenu('Typegids'))
+}
+function recolor14(canvas,m){
+ if(!m?.rare)return canvas;
+ const paint=()=>{
+  const g=canvas.getContext('2d'),d=g.getImageData(0,0,canvas.width,canvas.height),p=d.data;
+  for(let i=0;i<p.length;i+=4)if(p[i+3]&&Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])>15){
+   const a=p[i],b=p[i+1],c=p[i+2];p[i]=b;p[i+1]=c;p[i+2]=a
+  }
+  g.putImageData(d,0,0)
+ };
+ if(monsterAtlas.naturalWidth)paint();else monsterAtlas.addEventListener('load',paint,{once:true});return canvas
+}
+
 function createMonster(id, level) {
   const max = 12 + level * 3 + Math.floor(species[id].stats[0] / 3);
-  return { id, level, hp: max, max, xp: 0 };
+  return individual({ id, level, hp: max, max, xp: 0 });
 }
 
 function addMonster(p, e) {
@@ -1767,9 +1917,7 @@ function levelUp(p, mon) {
   mon.hp = Math.min(mon.max, mon.hp + 3);
   let msg = ' Niveau ' + mon.level + '.';
   if (old.next && mon.level >= old.next) {
-    Object.assign(mon, createMonster(mon.id + 1, mon.level));
-    addOnce(p.seen, mon.id);
-    addOnce(p.caught, mon.id);
+    evolve14(mon,p);
     msg += ' ' + old.name + ' evolueert in ' + species[mon.id].name + '!';
   }
   return msg;
@@ -1810,8 +1958,64 @@ types.forEach((type,t)=>namesByType[t].split('|').forEach((name,j)=>{
  addTech(name,type,pow,a,pow&&['poison','burn','stun','sleep'].includes(a)?(a==='poison'?55:30):100,t===8&&[1,4,6,7].includes(j)?name:typePalette[type][2])
 }));
 ['Bramenbeet','Vuurkolom','Diepzee','Donderkooi','Kristalregen','Schaduwdans','Sterrenwens','Gifdoorn','Rustpunt','IJzerbreker','Vleugelslag','Aardverschuiving','Oervlam'].forEach((n,i)=>addTech(n,types[[0,2,4,9,16,13,5,14,8,12,6,3,15][i]],[74,87,83,60,78,0,0,73,0,94,83,95,98][i],['drain','burn','weak','stun','stun','evade','clean','poison','heal','break','hit','recoil','burn'][i],[100,45,40,40,35,100,100,60,100,100,100,100,35][i]));
+const affinity={
+ Gras:['Water Aarde Steen','Gras Vuur Wind Insect Gif Staal Draak'],
+ Vecht:['Normaal Steen IJs Staal Duister','Wind Gif Insect Geest'],
+ Vuur:['Gras Insect IJs Staal','Vuur Water Steen Draak'],
+ Aarde:['Vuur Staal Steen Bliksem Gif','Gras Wind Insect'],
+ Water:['Vuur Aarde Steen','Water Gras Draak'],
+ Licht:['Duister Geest','Licht Staal Gras'],
+ Wind:['Gras Insect Vecht','Steen Staal Bliksem'],
+ Steen:['Vuur IJs Wind Insect','Aarde Vecht Staal'],
+ Normaal:['','Steen Staal Geest'],
+ Bliksem:['Water Wind','Gras Bliksem Aarde Draak'],
+ Insect:['Gras Duister Licht','Vuur Vecht Wind Geest Staal Gif'],
+ Geest:['Geest Licht','Normaal Duister'],
+ Staal:['Steen IJs Licht','Water Vuur Staal Bliksem'],
+ Duister:['Geest Licht','Vecht Duister'],
+ Gif:['Gras Vecht','Gif Aarde Steen Geest Staal'],
+ Draak:['Draak Bliksem','Staal Licht'],
+ IJs:['Draak Wind Gras Aarde','IJs Vuur Water Staal']
+};
+function matchup(type,target){
+ const [a,b]=affinity[type];
+ return species[target.id].kind.reduce((v,k)=>v*(a.split(' ').includes(k)?2:b.split(' ').includes(k)?.5:1),1)
+}
+function typeGuide(){
+ addNote('Sterk ×2, zwak ×0,5. Bij twee types worden beide factoren vermenigvuldigd. Alle overige combinaties doen normale schade.');
+ addNote('Snelheid bepaalt wie eerst aanvalt. Bij gelijke snelheid beslist het lot. Wisselen en items gaan voor. Een kritieke treffer doet ×1,5. PP is het resterende aantal keren dat je een zet kunt doen. Isa vult alles gratis aan.');
+ addNote('Slaap en verdoving geven ×1,8 vangkans. Brand en gif geven ×1,35. De sterkste bonus telt. Alleen de Eeuwigheidsbal garandeert een vangst.');
+ for(let type of types){
+  let c=addCard();addElement(c,'strong',type);addElement(c,'small','Sterk tegen · '+(affinity[type][0]||'—'));addElement(c,'small','Zwak tegen · '+affinity[type][1])
+ }
+}
+for(let m of techs){
+ const contact=/beet|klauw|slag|stoot|tik|greep|prik|trap|steek|vuist|sprint|ram|duik|klap|snede|worp|angel/i.test(m.name);
+ m.phys=!!m.power&&(contact||['Normaal','Steen','Vecht','Staal','Insect'].includes(m.type)&&!/regen|golf|kanon|storm/i.test(m.name));
+ m.accuracy=m.power>=100?82:m.power>=85?90:m.power>55?95:m.power?100:['sleep','stun','poison','burn','weak'].includes(m.effect)?88:100;
+ m.pp=m.power>=100?5:m.power>=85?8:m.power>55?12:m.power?20:['heal','clean'].includes(m.effect)?5:10;
+}
+const fallback12={id:-1,name:'Noodslag',type:'Normaal',effect:'recoil',accuracy:100,power:33,chance:100,phys:true,fx:'Sprint'};
+const ppLeft=(mon,m)=>mon.pp?.[m.id]??m.pp;
+function combatStats(m){
+ individual(m,true);const [,up,down]=traits14[m.nature];
+ const e=species[m.id],v=e.stats,n=m.level;
+ return [v[1],v[2],Math.round((v[1]+v[3])/2)+e.root%17-8,Math.round((v[2]+v[0])/2)-e.root%14,v[3]].map((a,i)=>Math.round((a+(i===4?1:2)*n+30+m.genes[i])*(i===up?1.1:i===down?.9:1)*(m.gear===[0,2,1,3,4][i]?(i===4?1.15:1.12):1)*(i===4&&m.perk===7&&night14()?1.2:1)))
+}
+function stats12(m){values14(m)}
+function estimate12(m,from,to){
+ const at=combatStats(from),def=combatStats(to);
+ const ratio=at[m.phys?0:2]/def[m.phys?1:3]*(from.perk===0&&from.hp*3<from.max?1.25:1)*(from.bond>=80?1.05:1)*(to.perk===(m.phys?1:2)?.85:1);
+ return (6+from.level*.7)*m.power/42*ratio*matchup(m.type,to)*(m.id===signature(from)?1.15:1)
+}
+function available12(mon){
+ const a=prep(mon).slots.map(i=>techs[i]).filter(m=>ppLeft(mon,m)>0);
+ if(!a.some(m=>m.power))a.push(fallback12);
+ return a
+}
+
 const tmCode=i=>'TM'+String(i+1).padStart(3,'0');
-const detail=m=>m.type+(m.power?' · '+m.power:'')+(m.effect==='hit'?'':' · '+(m.chance<100?m.chance+'% ':'')+labels[m.effect]);
+const detail=m=>m.type+' · '+(m.power?(m.phys?'Fysiek':'Speciaal'):'Status')+' · '+m.accuracy+'% · '+(m.pp||'∞')+' PP'+(m.power?' · '+m.power:'')+(m.effect==='hit'?'':' · '+(m.chance<100?m.chance+'% ':'')+labels[m.effect]);
 const compatible=(mon,m)=>m.type==='Normaal'||species[mon.id].kind.includes(m.type);
 function signature(mon){
  const e=species[mon.id];return 11*types.indexOf(e.kind[0])+[1,4,6,7,9,10][(e.root*5+e.stage)%6]
@@ -1826,7 +2030,8 @@ function study(mon){
  const seen=new Set();return path.sort((a,b)=>a[0]-b[0]).filter(([lv,i])=>!seen.has(i)&&seen.add(i))
 }
 function prep(mon){
- mon.xp??=0;
+ individual(mon,true);
+ mon.xp??=0;mon.pp??={};
  const known=study(mon).filter(([lv])=>lv<=mon.level).map(x=>x[1]);
  mon.known=[...new Set([...(mon.known||[]),...known])].filter(i=>techs[i]&&compatible(mon,techs[i]));
  if(!mon.slots?.length){let list=mon.known.slice().reverse(),a=list.filter(i=>techs[i].power),d=list.filter(i=>!techs[i].power);mon.slots=[...new Set([a[0],d[0],a[1],d[1],...list].filter(i=>i!=null))].slice(0,4)}
@@ -1836,8 +2041,9 @@ const xpGoal=m=>50+m.level*8;
 function award(p,active,enemy,rate){
  let notes=[];
  for(let m of p.party){
+  if(m.hp)friendship(m,m===active?3:1);
   if(!m.hp||m.level>=100)continue;
-  prep(m);let pts=Math.round((34+enemy.level*2.15)*rate*(m===active?1:.52)*Math.min(2.5,Math.max(.22,(enemy.level+3)/(m.level+3))));
+  prep(m);let pts=Math.round((34+enemy.level*2.15)*(m.perk===9?1.2:1)*(m.gear===5?1.25:1)*rate*(m===active?1:.52)*Math.min(2.5,Math.max(.22,(enemy.level+3)/(m.level+3))));
   if(m===active)notes.push('+'+pts+' XP');
   m.xp+=pts;
   while(m.level<100&&m.xp>=xpGoal(m)){
@@ -1899,18 +2105,18 @@ function learnPage(p,id){
  const m=techs[id];addNote(tmCode(id)+' '+m.name+' · '+detail(m));
  p.party.forEach((mon,i)=>{
   prep(mon);const ok=compatible(mon,m),have=mon.known.includes(id);
-  addWide(species[mon.id].name+' · '+(!ok?'Ander type':have?'Al geleerd':'Aanleren'),()=>{
+  addWide(monLabel(mon)+' · '+(!ok?'Ander type':have?'Al geleerd':'Aanleren'),()=>{
    if(!ok||have||!p.tms.includes(id))return;
    mon.known.push(id);if(mon.slots.length<4)mon.slots.push(id);save();openMenu('Zetten',i)
   }).disabled=!ok||have||!p.tms.includes(id)
  })
 }
 function movesPage(p,index){
- const mon=prep(p.party[index]);setHeading(species[mon.id].name);
+ const mon=prep(p.party[index]);setHeading(monLabel(mon));
  addNote('Kies een actieve zet om te vervangen. Je kunt geleerde zetten altijd terugzetten.');
  addNote('★ Specialiteit · '+techs[signature(mon)].name+' doet 15% extra schade. Houd minimaal één aanval actief.');
  let slot=0;let top=addGrid(),buttons=[];
- mon.slots.forEach((id,i)=>buttons.push(addButton(top,techs[id].name,()=>{slot=i;buttons.forEach((b,j)=>b.className=i===j?'sel':'')},i?'':'sel')));
+ mon.slots.forEach((id,i)=>buttons.push(addButton(top,techs[id].name+' · '+ppLeft(mon,techs[id])+'/'+techs[id].pp,()=>{slot=i;buttons.forEach((b,j)=>b.className=i===j?'sel':'')},i?'':'sel')));
  addTitle('Geleerd');
  for(let id of mon.known){
   let m=techs[id];let b=addWide(m.name+' · '+detail(m),()=>{if(!m.power&&!mon.slots.some((j,k)=>k!==slot&&techs[j].power)){setHeading('Behoud één aanval');return}mon.slots[slot]=id;save();refreshMenu()});b.disabled=mon.slots.includes(id)
@@ -1921,16 +2127,223 @@ function movesPage(p,index){
 }
 
 let battle = null;
-function pickEncounter(route, p) {
-  const champion = profile.elite === 5 && !demo;
-  const pool = species.filter(e => e && e.route === route && (champion || e.group < 3));
-  const roll = Math.random();
-  const group = roll < 0.008 ? 4 : roll < 0.028 ? 3 : roll < 0.078 ? 2 : 1;
-  let choices = pool.filter(e => e.group === group && !(group >= 3 && p.caught.includes(e.id)));
-  if (!choices.length) choices = pool.filter(e => e.group === 1);
-  const weighted = choices.flatMap(e => Array([7, 3, 1][e.stage]).fill(e));
-  return weighted[Math.floor(Math.random() * weighted.length)];
+let field14=null;
+const clock14=()=>overrideHour>=0?overrideHour:(new Date().getHours()+(activeProfile().offset14||0))%24;
+const night14=()=>clock14()>=20||clock14()<6;
+const habitats14={
+ Hollewis:'Nacht',Slikschim:'Nacht',Kielschaduw:'Nacht',Nachtpit:'Nacht',Eclipsuil:'Nacht',
+ Ochtendgloed:'Dag',Marmerdam:'Dag',Sintelroos:'Dag',Parelspriet:'Regen',Pluimpuls:'Onweer',Gifsluier:'Regen',Bliksemvlies:'Onweer'
+};
+function habitat14(e){
+ const layers=caveFor(e.route+10);
+ if(layers){
+  if(e.group>=3)return 'Diepte';
+  if(e.group===2)return e.id%2?'Uitgang':'Diepte';
+  return ['Ingang','Diepte','Uitgang'][e.stage]
+ }
+ return habitats14[e.name]||'Altijd'
 }
+function eligible14(e,w){
+ const rule=habitat14(e);
+ if(caveFor(zone))return rule===floorName(zone);
+ if(rule==='Nacht')return night14();
+ if(rule==='Dag')return !night14();
+ if(rule==='Regen')return w==='Regen'||w==='Onweer';
+ if(rule==='Onweer')return w==='Onweer';
+ return true
+}
+function activeWild14(route,p){
+ const weather=localWeather(Date.now());
+ return species.filter(e=>e&&e.route===route&&eligible14(e,weather)&&(e.group<3||(!demo&&profile.elite===5&&!p.caught.includes(e.id))))
+}
+function pickEncounter(route,p){
+ const pool=activeWild14(route,p),roll=Math.random(),w=localWeather(Date.now());
+ const group=roll<.008?4:roll<.028?3:roll<.028+(w==='Onweer'||w==='Regen'?.09:.05)?2:1;
+ let choices=pool.filter(e=>e.group===group);
+ if(!choices.length)choices=pool.filter(e=>e.group===1);
+ const favored=({Regen:'Water',Onweer:'Bliksem',Mist:'Geest',Zeenevel:'Water',Asregen:'Vuur',Zandstorm:'Aarde',Sneeuw:'IJs'})[w];
+ const weighted=choices.flatMap(e=>Array([7,3,1][e.stage]*(e.kind.includes(favored)||night14()&&e.kind.some(t=>['Geest','Duister'].includes(t))?3:1)).fill(e));
+ return weighted[Math.floor(Math.random()*weighted.length)]
+}
+function makeField14(){
+ field14=null;
+ if(zone<11)return;
+ const q=[[15,67]],seen=new Set(),cells=[];
+ for(const [x,y] of q){
+  const k=y*100+x;if(seen.has(k))continue;seen.add(k);
+  if(isBlocked(x,y)||tiles[y][x]==='G')continue;
+  if(x>2&&x<40&&y>6&&y<64&&'.fpwbhqr'.includes(tiles[y][x]))cells.push([x,y]);
+  for(const [a,b] of directions)q.push([x+a,y+b])
+ }
+ const take=(list,n)=>list[(zone*79+n*47)%list.length];
+ let secret=null;
+ const starts=cells.filter(([x,y])=>y>13&&y<57);
+ for(let i=0;i<starts.length&&!secret;i++){
+  const [x,y]=starts[(i+zone*53)%starts.length];
+  for(let d of [1,-1]){
+   const len=4;
+   if(x+d*len<3||x+d*len>39)continue;
+   if(![1,2,3,4].every(n=>'TLV'.includes(tiles[y][x+d*n])||!boat&&tiles[y][x+d*n]==='w'))continue;
+   secret={x,y,d,len};
+   for(let j=1;j<=len;j++)tiles[y][x+d*j]=boat?'w':'.';
+   break
+  }
+ }
+ const lower=cells.filter(([x,y])=>y>=46),upper=cells.filter(([x,y])=>y<30);
+ const items=[take(lower,1),take(upper,2),secret?[secret.x+secret.d*secret.len,secret.y]:take(starts,3)].map(([x,y],i)=>({x,y,key:zone*10+i,i}));
+ field14={items,secret}
+}
+function drawField14(ox,oy,time){
+ if(!field14)return;
+ const p=activeProfile(),sec=field14.secret;
+ if(sec&&!p.finds.includes(zone*10+2)){
+  const a=ox+16*(sec.x+sec.d),b=oy+sec.y*16;
+  rect(a,b,16,16,boat?'#317d9f':caveFor(zone)?'#6a5361':'#4c925d');
+  for(let i=0;i<5;i++)rect(a+2+3*i,b+3+i%2*4,2,5,'#b3d598');
+  rect(a+6,b+5,4,4,'#ffe479')
+ }
+ for(const {x,y,key,i} of field14.items){
+  if(p.finds.includes(key))continue;
+  const a=ox+x*16,b=oy+y*16;
+  if(a< -16||b< -16||a>game.width||b>game.height)continue;
+  if(i===1){
+   if(Math.abs(x-playerX)+Math.abs(y-playerY)>5)continue;
+   idleMotion=true;let w=Math.floor(time/500)%2?3:1;
+   rect(a+8-w,b+7,2*w+1,1,'#fff269');rect(a+8,b+7-w,1,2*w+1,'#ffffff')
+  }else{
+   rect(a+1,b+3,14,11,ink);rect(a+2,b+4,12,9,i===2?'#9b58b3':'#b95429');
+   rect(a+2,b+4,12,2,'#ffc752');rect(a+2,b+8,12,1,ink);
+   for(let k of [3,11])rect(a+k,b+4,1,9,'#ffcf59');rect(a+6,b+7,4,4,'#ffea88');rect(a+7,b+8,2,2,ink)
+  }
+ }
+}
+function collect14(x,y){
+ if(!field14||roomIndex>=0)return false;
+ const p=activeProfile(),o=field14.items.find(v=>v.x===x&&v.y===y&&!p.finds.includes(v.key));
+ if(!o)return false;
+ p.finds.push(o.key);let msg;
+ if(o.i===0){let i=Math.min(3,Math.floor(routeNo(zone)/5));p.balls[i]+=3;msg='Schatkist · 3× '+capsules[i][0]}
+ else if(o.i===1){p.cash+=70;p.bag[3]++;msg='Verborgen vondst · 70 munten en een Etherbes!'}
+ else if(zone%3===0){p.crystals++;msg='Geheim pad · Je vond een groeisteen!'}
+ else{let j=(zone+1)%8;p.gear14[j]++;msg='Geheim pad · '+equipment14[j][0]+' gevonden!'}
+ save();showMessage(msg);requestDraw();return true
+}
+const travel14=[
+ ['Bamboehengel',0,0,'Kleine vissen · al in je tas'],
+ ['Rifhengel',220,2,'Ook grotere vissen en krabben'],
+ ['Diepzeehengel',570,5,'Ook laatste evoluties en zeldzame soorten'],
+ ['Veldfiets',240,1,'Sneller over land'],
+ ['Veerpas',430,4,'Reis tussen bezochte plaatsen']
+];
+function outdoorShop14(p){
+ setHeading('Reiswinkel · '+p.cash);
+ function offer(name,cost,badge,desc,owned,fn){
+  const c=addCard();addElement(c,'strong',name);addElement(c,'p',desc);
+  addButton(c,owned?'In bezit':p.badges<badge?'Vanaf badge '+badge:'Koop · '+cost,()=>{
+   if(owned||p.cash<cost||p.badges<badge)return;
+   p.cash-=cost;fn();save();refreshMenu()
+  }).disabled=owned||p.cash<cost||p.badges<badge
+ }
+ travel14.forEach(([n,c,b,d],i)=>offer(n,c,b,d,p.tools14[i],()=>{p.tools14[i]=true;if(i<3)p.rod=i}));
+ offer('Groeisteen × '+p.crystals,350,2,'Evolueer tot vijf levels eerder.',false,()=>p.crystals++);
+ addTitle('Draagbare voorwerpen');
+ equipment14.forEach(([n,c,b,d],i)=>offer(n+' × '+p.gear14[i],c,b,d,false,()=>p.gear14[i]++))
+}
+function pond14(){
+ return roomIndex<0&&(boat||directions.some(([dx,dy])=>tiles[playerY+dy]?.[playerX+dx]==='w')||[4,5,10].includes(zone))
+}
+function fishing14(p){
+ setHeading('Vissen · '+p.fish14+' keer beet');
+ if(!pond14())return addNote('Ga naast water staan, vaar uit of bezoek de haven van Zouthaven, Koraaleiland of de Dageraadarchipel.');
+ if(!p.party.some(m=>m.hp))return addNote('Je hebt een gezond teamlid nodig.');
+ const rod=addGrid(1);
+ travel14.slice(0,3).forEach(([n,,,d],i)=>{
+  if(p.tools14[i])addButton(rod,n,()=>{p.rod=i;save();refreshMenu()},p.rod===i?'sel':'')
+ });
+ addNote(travel14[p.rod][3]+'. Tik op Ophalen als de dobber in het groene vak zit.');
+ const lake=addElement(panelBody,'div','','lake14'),band=addElement(lake,'div','','band14'),float=addElement(lake,'div','','float14');
+ const size=[30,25,21][p.rod],left=12+Math.random()*(76-size);
+ band.style.cssText='left:'+left+'%;width:'+size+'%';
+ let running14=true,start=performance.now(),at=0;
+ function step14(now){
+  if(!running14||!lake.isConnected||panel.hidden)return;
+  at=50-45*Math.cos((now-start)/[510,455,410][p.rod]);float.style.left=at+'%';requestAnimationFrame(step14)
+ }
+ requestAnimationFrame(step14);
+ const status=addNote('De lijn staat strak…');
+ addWide('Ophalen',()=>{
+  if(!running14)return;
+  if(at<left||at>left+size){status.textContent='Net mis! Probeer opnieuw.';start=performance.now();return}
+  running14=false;
+  const cap=zone<11?Math.max(3,zone*7+3):routeLevels[routeNo(zone)]+4;
+  const kinds=['vin','krab','kwal','rog','slak','kikker','draak'];
+  let options=species.filter(e=>e&&e.route&&e.route<=Math.max(1,zone===10?18:zone<11?zone*2-1:routeNo(zone))&&e.group<=(p.rod===2?2:1)&&e.stage<=p.rod&&e.kind.includes('Water')&&kinds.includes(e.body)&&!habitats14[e.name]&&(!p.rod?['vin','slak','kikker'].includes(e.body):true));
+  if(!options.length)options=[species[46]];
+  let best=options.filter(e=>e.stage===p.rod||e.group===2);
+  if(best.length&&Math.random()<.67)options=best;
+  let e=options[Math.floor(Math.random()*options.length)];
+  p.fish14++;save();closePanel();startWild14(p,e,Math.min(cap,75,e.level+2),'Aan de haak')
+ },'primary')
+}
+function startWild14(p,e,level,why){
+ const ally=p.party.find(m=>m.hp>0);
+ if(!ally)return;
+ const foe=createMonster(e.id,level);foe.origin=titleOf(zone)+(why==='Aan de haak'?' · Hengel':'');
+ addOnce(p.seen,e.id);save();
+ battle={p,ally,foe,msg:why+' · '+monLabel(foe)+(foe.rare?'! Zeldzame prismakleur!':'!'),ended:false};
+ openMenu('Wild duel')
+}
+function town14(p){
+ const city=zone;
+ setHeading(stops[city].name);
+ const day=new Date().toDateString();
+ const main=p.party[0];
+ addTitle('Marktplein');
+ addNote('Per plaats kun je elke dag een kennisvraag beantwoorden en een picknick houden.');
+ addWide('Picknick · 25 munten',()=>{
+  if(!main||p.cash<25||p.towns14['pic'+city]===day)return;
+  p.cash-=25;for(let m of p.party){friendship(m,12);if(m.hp)m.hp=Math.min(m.max,m.hp+20)}
+  p.towns14['pic'+city]=day;save();refreshMenu()
+ }).disabled=!main||p.cash<25||p.towns14['pic'+city]===day;
+ addNote('Alle teamleden krijgen 12 vriendschap. Actieve teamleden herstellen 20 HP.');
+ if(p.towns14['quiz'+city]===day)return addNote(p.towns14['win'+city]===day?'Goed antwoord! Je hebt 80 munten verdiend.':'Morgen is er weer een vraag.');
+ const type=types[(city*3+new Date().getDate())%17],good=types.filter(t=>affinity[t][0].split(' ').includes(type));
+ if(!good.length)return addNote('Vandaag is de quiz gesloten.');
+ let win=good[city%good.length];
+ let opts=[win,...types.filter(t=>!good.includes(t)).slice(city,city+2)].sort();
+ addTitle('Typequiz · 80 munten');addNote('Welke aanval is sterk tegen een monster met alleen het type '+type+'?');
+ for(let a of opts)addWide(a,()=>{if(p.towns14['quiz'+city]===day)return;p.towns14['quiz'+city]=day;if(a===win){p.cash+=80;p.towns14['win'+city]=day}save();refreshMenu()})
+}
+function explore14(p){
+ setHeading('Op pad · '+titleOf(zone));
+ addNote((night14()?'Nacht':'Dag')+' · '+localWeather(Date.now())+' · '+p.finds.length+' / 72 vondsten');
+ const grid=addGrid();
+ addButton(grid,'Vissen',()=>openMenu('Hengel')).disabled=!pond14();
+ addButton(grid,p.bike?'Afstappen':'Fietsen',()=>{p.bike=!p.bike;save();closePanel()}).disabled=!p.tools14[3]||boat||roomIndex>=0;
+ addButton(grid,'Reiswinkel',()=>openMenu('Reiswinkel'));
+ addButton(grid,'Marktplein',()=>openMenu('Marktplein')).disabled=zone>=11||roomIndex>=0;
+ addWide('Rust tot '+(night14()?'08.00':'21.00'),()=>{
+  const targetHour=night14()?8:21;overrideHour=-1;p.offset14=(targetHour-new Date().getHours()+24)%24;save();refreshMenu();skyFrame()
+ });
+ addNote('Rusten verschuift de speeltijd. Nacht duurt van 20.00 tot 06.00.');
+ if(p.offset14)addWide('Volg weer de lokale klok',()=>{p.offset14=0;save();refreshMenu()});
+ if(roomIndex<0&&zone<11&&p.tools14[4]){
+  addTitle('Veerpas · bezochte plaatsen');
+  const g=addGrid();for(const id of p.journal14)if(id!==zone)addButton(g,stops[id].name,()=>{closePanel();enterZone(id,...(id===0?[15,47]:[15,27]))})
+ }
+ if(zone>=11&&roomIndex<0){
+  addTitle('Veldnotities · '+routeNames[routeNo(zone)]);
+  addNote(field14.items.filter(o=>p.finds.includes(o.key)).length+' / 3 gevonden. Zoek naar een kist, een glinstering en een pad met een gouden stip. Loop erop of druk ernaast op A.');
+  const now=activeWild14(routeNo(zone),p);
+  for(let e of species.filter(e=>e&&e.route===routeNo(zone))){
+   let can=now.includes(e),rule=habitat14(e);
+   if(e.group>=3)rule+=' · Na de Elite';
+   let b=addRow(()=>openMenu('Veldgids',e.id));
+   showMonster(b,e.id);let box=addElement(b,'div');addElement(box,'strong',(p.caught.includes(e.id)?'✓ ':'')+e.name);addElement(box,'small',(can?'Nu actief · ':'')+rule+(e.group>=3&&p.caught.includes(e.id)?' · Gevangen':''))
+  }
+ }else addNote('Open Op pad op een route om lokale monsters en vindplaatsen te bekijken. Elke plaats heeft een eigen marktplein. Vissen kan aan de waterkant of vanuit een boot.');
+}
+
 const inHabitat = () => roomIndex < 0 && zone >= 11 && 'hqr'.includes(tiles[playerY]?.[playerX] || '!');
 function tryEncounter(manual = false) {
   if (!inHabitat()) return false;
@@ -1945,17 +2358,9 @@ function tryEncounter(manual = false) {
     if (manual) showMessage('Je team heeft verzorging nodig. Bezoek Isa of gebruik je tas.');
     return false;
   }
-  const e = pickEncounter(routeNo(zone), p);
-  addOnce(p.seen, e.id);
-  save();
-  battle = {
-    p,
-    ally,
-    foe: createMonster(e.id, Math.min(75,e.level + Math.floor(Math.random() * 3))),
-    msg: 'Een wilde ' + e.name + '!',
-    ended: false,
-  };
-  openMenu('Wild duel');
+  const e=pickEncounter(routeNo(zone),p);
+  if(!e)return false;
+  startWild14(p,e,Math.min(75,e.level+Math.floor(Math.random()*3)),'In het wild');
   return true;
 }
 
@@ -2268,11 +2673,12 @@ function addHealth(el, mon) {
   bar.max = mon.max;
   bar.value = mon.hp;
 }
+function drawerMonster(parent,mon,fn){const b=addMonsterRow(mon,fn);parent.append(b);return b}
 function addMonsterRow(mon, fn) {
   const b = addRow(fn);
-  showMonster(b, mon.id);
+  recolor14(showMonster(b, mon.id),mon);
   const box = addElement(b, 'div');
-  addElement(box, 'span', species[mon.id].name + ' · Lv. ' + mon.level);
+  addElement(box, 'span', monLabel(mon) + ' · Lv. ' + mon.level);
   addHealth(box, mon);
   addElement(box, 'small', 'HP ' + mon.hp + ' / ' + mon.max);
   return b;
@@ -2283,6 +2689,7 @@ function applySettings() {
 }
 
 const menuPages = {
+  'Op pad':explore14, Bijnaam:nickname14,Uitrusting:gear14,Reiswinkel:outdoorShop14,Hengel:fishing14,Marktplein:town14,
   Menu: homePage,
   Team: teamPage,
   Teamlid: memberPage,
@@ -2291,7 +2698,7 @@ const menuPages = {
   Monsterlog: logPage,
   Veldgids: (p, id) => monsterSheet(id),
   TMs: tmPage, Leren:learnPage, Zetten:movesPage,
-  Tas: bagPage,
+  Typegids:typeGuide, Tas: bagPage,
   Winkel: shopPage,
   Verzorgen: healPage,
   Kaart: mapPage,
@@ -2317,6 +2724,7 @@ function homePage(p) {
   const grid = addGrid();
   grid.classList.add('fill');
   for (const [name, info] of [
+    ['Op pad',zone>=11?'Route verkennen':'Dorp en reizen'],
     ['Team', p.party.length + ' / 6'],
     ['Monsterlog', p.caught.length + ' / 200'],
     ['TMs', (p.tms||[]).length+' / 200'],
@@ -2333,6 +2741,7 @@ function homePage(p) {
     );
   }
   addWide('Verder spelen', closePanel, 'primary');
+  addWide('Typegids · v1.4',()=>openMenu('Typegids'));
   addNote(saved ? 'Je voortgang en je plek worden vanzelf op dit toestel bewaard.' : 'Opslaan lukt niet in deze browser.');
 }
 
@@ -2432,13 +2841,15 @@ function teamPage(p) {
 function memberPage(p, index) {
   const mon = p.party[index];
   const e = species[mon.id];
-  setHeading(e.name);
+  setHeading(monLabel(mon));
   const card = addCard();
-  showMonster(card, mon.id);
+  recolor14(showMonster(card, mon.id),mon);
+  addElement(card,'strong',e.name+' · #'+String(e.id).padStart(3,'0'));
   addElement(card, 'p', e.kind.join(' / ') + ' · Lv. ' + mon.level + ' · HP ' + mon.hp + ' / ' + mon.max);
   prep(mon);
   addNote((mon.level===100?'MAX':'XP '+mon.xp+' / '+xpGoal(mon))+' · '+mon.slots.map(i=>techs[i].name).join(' / '));
   addWide('Zetten kiezen en leerpad',()=>openMenu('Zetten',index),'primary');
+  identity14(p,mon,index);
   addWide(
     'Laat meelopen',
     () => {
@@ -2451,11 +2862,12 @@ function memberPage(p, index) {
     },
     'primary',
   );
+  stats12(mon);
   addWide('Open veldgids', () => openMenu('Veldgids', mon.id));
   if (p.party.length > 1) addTitle('Wissel van plek met');
   p.party.forEach((other, i) => {
     if (i === index) return;
-    addWide(i + 1 + ' · ' + species[other.id].name, () => {
+    addWide(i + 1 + ' · ' + monLabel(other), () => {
       [p.party[i], p.party[index]] = [mon, other];
       save();
       goBack();
@@ -2520,6 +2932,7 @@ function monsterSheet(id, dev = false) {
   addElement(c, 'strong', e.kind.join(' / ') + ' · ' + rarityNames[e.group]);
   addElement(c, 'p', e.lore);
   addElement(c, 'small', String(e.height).replace('.', ',') + ' m  ·  ' + String(e.weight).replace('.', ',') + ' kg');
+  if(e.route)addNote('Vindvoorwaarde · '+habitat14(e));
   addNote(e.area + (e.route ? ' · Lv. ' + e.level + ' tot ' + (e.level + 2) : '') + (e.group >= 3 ? ' · Na de Elite' : ''));
   addNote('Leerpad · '+study({id}).map(([lv,i])=>lv+' '+techs[i].name).join(' · '));
   const stats = addGrid(2);
@@ -2544,54 +2957,157 @@ function monsterSheet(id, dev = false) {
 }
 
 // Tas, winkel en verzorging
-const shopItems = [
-  { name: 'Bessensap', cost: 60, text: 'Herstelt 15 HP.', heal: 15 },
-  { name: 'Bronwater', cost: 120, text: 'Herstelt alle HP.', heal: Infinity },
+const capsules=[
+ ['Basisbal',30,0,'×1 · Voor gewone ontmoetingen','#199e96','#aeffca'],
+ ['Plusbal',75,1,'×1,5 · Betere grip','#397cd5','#feee7b'],
+ ['Superbal',150,3,'×2 · Dubbele kracht','#9655d9','#fdbb65'],
+ ['Hyperbal',350,5,'×3 · Voor zeldzame soorten','#233559','#ffbc24'],
+ ['Nachtbal',200,2,'×3,5 van 20 tot 6 uur','#3c287a','#bdf3fd'],
+ ['Waterbal',200,2,'×3 bij Water','#156fa7','#74ffff'],
+ ['Netbal',200,2,'×3 bij Insect','#1e7153','#c6ff8c'],
+ ['Snelbal',250,3,'×4 in de eerste beurt','#ed7136','#fff887'],
+ ['Tijdbal',250,4,'×1 tot ×4 vanaf beurt 7','#934345','#ffc69e'],
+ ['Herhaalbal',180,1,'×3 als je deze soort al ving','#c53168','#fff4ac'],
+ ['Geneesbal',300,3,'×1,5 · Volle HP en PP na vangst','#e5638c','#fffbea'],
+ ['Luxebal',500,5,'×2 · Start met 70 vriendschap in plaats van 20','#292238','#ffcf59'],
+ ['Oerbal',1000,7,'×4 · Maximale gewone kracht','#8b3022','#ffde87'],
+ ['Eeuwigheidsbal',0,8,'100% · Eenmalig bij badge 8','#503fb6','#71ffed']
 ];
-function bagPage(p) {
-  addWide('TM-map',()=>openMenu('TMs'));
-  addNote(p.cash + ' munten');
-  const hurt = p.party.some(mon => mon.hp < mon.max);
-  shopItems.forEach((item, i) => {
-    const card = addCard();
-    addElement(card, 'strong', item.name + ' × ' + p.bag[i]);
-    addElement(card, 'p', item.text);
-    const label = !p.party.length || hurt ? 'Gebruik' : 'Je team is gezond';
-    addButton(card, label, () => openMenu('Verzorgen', i)).disabled = !p.bag[i] || !hurt;
-  });
-  const card = addCard();
-  addElement(card, 'strong', 'Regiokaart');
-  addElement(card, 'p', 'Bekijk de regio en de routevolgorde.');
-  addButton(card, 'Open kaart', () => openMenu('Kaart'));
+const meds=[
+ ['Bessensap',60,0,'Herstelt 15 HP',15],
+ ['Bronwater',120,0,'Herstelt alle HP',9999],
+ ['Wekbloem',190,1,'Brengt een uitgeschakeld monster op halve HP'],
+ ['Etherbes',90,0,'Herstelt 5 PP per actieve zet'],
+ ['Zuiverkruid',45,0,'Verwijdert alle kwalen in een duel'],
+ ['Krachtwortel',85,2,'Drie beurten extra aanvalskracht'],
+ ['Pantsernoot',100,3,'Verzwakt drie treffers met 45%'],
+ ['Sterrennectar',380,6,'Volledige HP en PP, ook na uitschakeling']
+];
+function inventory(p){
+ p.balls??=[10,2,...Array(12).fill(0)];
+ p.bag??=[3,1];
+ if(!p.kit12){p.bag=[p.bag[0]??3,p.bag[1]??1,0,1,1,0,0,0];p.kit12=true}
+ if(p.badges>=8&&!p.eternalGift){p.eternalGift=true;p.balls[13]=1}
 }
-function shopPage(p) {
-  addWide('TM-winkel · 200 technieken',()=>openMenu('TMs','shop'));
-  addNote('Otis · Welkom in de winkel! Je hebt ' + p.cash + ' munten.');
-  shopItems.forEach((item, i) => {
-    const card = addCard();
-    addElement(card, 'strong', item.name + ' × ' + p.bag[i]);
-    addElement(card, 'p', item.text);
-    addButton(card, 'Koop · ' + item.cost + ' munten', () => {
-      p.bag[i]++;
-      p.cash -= item.cost;
-      save();
-      refreshMenu();
-    }).disabled = p.cash < item.cost;
-  });
+inventory(profile);inventory(sample);
+const ballCache=[];
+function ballArt(i){
+ if(ballCache[i])return ballCache[i];
+ const c=document.createElement('canvas');c.width=c.height=32;
+ const g=c.getContext('2d'),[,,,,base,trim]=capsules[i],ink='#151a34';
+ for(let y=-15;y<=15;y++)for(let x=-15;x<=15;x++){
+  const r=x*x+y*y;if(r>218)continue;
+  const a=Math.atan2(y,x);
+  let mark=[Math.abs(x)+Math.abs(y)<9,Math.abs(x)<3||Math.abs(y)<3,Math.abs(x+y)<3||Math.abs(x-y)<3,Math.abs(Math.abs(x)-6)<2,(x+3)**2+y*y<115&&(x-2)**2+(y+2)**2>65,Math.abs(y-4*Math.sin(x*.48))<3,(x+y+40)%8<2||(x-y+40)%8<2,Math.abs(x+Math.round(y/5)*4)<3,Math.abs(Math.abs(y)-Math.abs(x))<2,Math.abs(Math.sqrt(r)-9)<2,Math.abs(x)<3||Math.abs(y)<3,Math.abs(y)<2||Math.abs(x)+Math.abs(y)===15,Math.sin(a*7)>.24,Math.cos(a*4)>.4||r>130][i];
+  let color=mark?trim:base;
+  if(r>179)color=ink;
+  else if(Math.abs(y-3+Math.abs(x)*.32)<1.4)color=ink;
+  else color=shade(color,r>146?-49:x+y>5?-28:x+y<-8?34:0);
+  if(r<27)color=ink;if(r<15)color=trim;if(r<5)color=i===13?'#fffbd9':base;
+  if((x+6)**2+(y+8)**2<6)color='#ffffff';
+  g.fillStyle=color;g.fillRect(x+16,y+16,1,1)
+ }
+ return ballCache[i]=c
 }
-function healPage(p, index) {
-  const item = shopItems[index];
-  setHeading(item.name + ' × ' + p.bag[index]);
-  addNote(item.text + ' Kies een teamlid.');
-  for (const mon of p.party) {
-    addMonsterRow(mon, () => {
-      p.bag[index]--;
-      mon.hp = Math.min(mon.max, mon.hp + item.heal);
-      save();
-      if (p.bag[index] && p.party.some(other => other.hp < other.max)) refreshMenu();
-      else goBack();
-    }).disabled = mon.hp === mon.max;
+function ballIcon(parent,i){
+ const c=addElement(parent,'canvas','','orb12');c.width=c.height=32;c.getContext('2d').drawImage(ballArt(i),0,0)
+}
+function odds12(b,i){
+ if(i===13)return 1;
+ const m=b.foe,e=species[m.id],s=b.states?.get(m)||{},hr=clock14();
+ const mult=[1,1.5,2,3,hr>=20||hr<6?3.5:1,e.kind.includes('Water')?3:1,e.kind.includes('Insect')?3:1,!b.turn?4:1,Math.min(4,1+(b.turn||0)*.5),b.p.caught.includes(m.id)?3:1,1.5,2,4][i];
+ const status=s.sleep||s.stun?1.8:s.poison||s.burn?1.35:1;
+ return Math.min(.98,[0,.78,.38,.095,.045][e.group]*(1-.82*m.hp/m.max)*mult*status)
+}
+function throwBall(field,i,success){
+ const canvas=addElement(field,'canvas','','fx'),w=field.clientWidth,h=field.clientHeight;
+ canvas.width=w;canvas.height=h;
+ const g=canvas.getContext('2d'),enemy=field.querySelector('.enemy'),art=ballArt(i);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ g.imageSmoothingEnabled=false;
+ const start=performance.now();
+ return new Promise(done=>{
+  function frame(now){
+   let t=Math.min(1,(now-start)/(reduced?440:1970)),f=Math.min(1,t/.27),open=Math.max(0,1-Math.abs(t-.34)*13),shake=Math.max(0,Math.min(1,(t-.48)/.34));
+   let a=w*(.21+.55*f),y=h*(.71-.44*f)-Math.sin(f*Math.PI)*h*.33+Math.min(1,Math.max(0,(t-.38)*10))*h*.14;
+   if(reduced){a=w*.76;y=h*.36;shake=0}
+   g.clearRect(0,0,w,h);
+   g.save();g.translate(a,y);g.rotate(f*6.283+Math.sin(shake*6*Math.PI)*.52);
+   g.fillStyle=capsules[i][5];if(open>0){g.beginPath();g.arc(0,0,open*28,0,7);g.fill()}
+   if(success||t<.84){for(let j of [0,1])g.drawImage(art,0,16*j,32,16,-19,(j-1)*19+(j?1:-1)*open*9,38,19)}
+   g.restore();
+   enemy.style.opacity=String(t<.28?1:!success&&t>.84?Math.min(1,(t-.84)*10):Math.max(0,1-(t-.28)*10));
+   if(t>.84){let u=(t-.84)/.16;for(let j=0;j<12;j++){let l=j*Math.PI/6;g.fillStyle=success?'#fff768':'#fff';g.fillRect(a+u*50*Math.cos(l),y+u*50*Math.sin(l),5,5)}}
+   if(t<1&&field.isConnected)requestAnimationFrame(frame);else{canvas.remove();enemy.style.opacity=success?'0':'1';done()}
   }
+  requestAnimationFrame(frame)
+ })
+}
+function canMed(mon,i,s){
+ if(i===2)return !mon.hp;
+ const short=mon.slots.some(j=>ppLeft(mon,techs[j])<techs[j].pp);
+ if(i===7)return mon.hp<mon.max||short;
+ if(!mon.hp)return false;
+ return i<2?mon.hp<mon.max:i===3?short:!s?false:i===4?!!(s.sleep||s.poison||s.stun||s.burn||s.weak):i===5?!s.boost:!s.wall
+}
+function useMed(p,mon,i,s){
+ if(!p.bag[i]||!canMed(mon,i,s))return false;
+ p.bag[i]--;
+ if(i<2)mon.hp=Math.min(mon.max,mon.hp+meds[i][4]);
+ if(i===2)mon.hp=Math.ceil(mon.max/2);
+ if(i===3)for(let id of mon.slots)mon.pp[id]=Math.min(techs[id].pp,ppLeft(mon,techs[id])+5);
+ if(i===4)s.sleep=s.poison=s.stun=s.burn=s.weak=0;
+ if(i===5)s.boost=3;
+ if(i===6)s.wall=3;
+ if(i===7){mon.hp=mon.max;mon.pp={}}
+ return true
+}
+function bagPage(p,tab=0){market(p,false,tab||0)}
+function shopPage(p,tab=0){market(p,true,tab||0)}
+function market(p,shop,tab){
+ inventory(p);setHeading((shop?'Otis':'Tas')+' · '+p.cash+' munten');
+ const tabs=addGrid(3);tabs.classList.add('nav12');
+ ['Ballen','Items',shop?'Verkoop':'Overig'].forEach((v,i)=>addButton(tabs,v,()=>openMenu(shop?'Winkel':'Tas',i,true),tab===i?'sel':''));
+ addWide(shop?'TM-winkel · 200 technieken':'TM-map',()=>openMenu('TMs',shop?'shop':null));
+ if(!shop&&tab===2){
+  addWide('Op pad · reizen en vissen',()=>openMenu('Op pad'));
+  addNote('Groeistenen × '+p.crystals);
+  equipment14.forEach(([n],i)=>{if(p.gear14[i])addNote(n+' × '+p.gear14[i])});
+  addWide('Regiokaart',()=>openMenu('Kaart'));addWide('Typegids en spelregels',()=>openMenu('Typegids'));return
+ }
+ const sell=shop&&tab===2;
+ if(shop)addWide('Reiswinkel · fiets, hengels en uitrusting',()=>openMenu('Reiswinkel'));
+ if(shop)addNote(sell?'Otis betaalt de helft van de winkelprijs.':'Je hebt '+p.badges+' van 8 badges. Elke badge opent nieuw aanbod.');
+ else addNote(tab?'Gebruik gevechtsitems via Tas tijdens je beurt.':'Kies Vangen in een wild duel om je actuele vangkans te zien.');
+ let shown=0;
+ for(let cat of sell?[0,1]:[tab]){
+ const stock=cat?p.bag:p.balls;
+ (cat?meds:capsules).forEach(([name,price,lock,desc],i)=>{
+  let qty=stock[i]||0;if((sell||!shop)&&!qty||sell&&!price)return;
+  shown++;
+  let c=addCard(),row=addElement(c,'div','','goods12');
+  if(!cat)ballIcon(row,i);
+  let info=addElement(row,'div');addElement(info,'strong',name+' × '+qty);addElement(info,'small',desc);
+  if(shop){
+   if(!price||!sell&&p.badges<lock){addElement(c,'small',!price?(p.eternalGift?'Beloning ontvangen':'Geschenk bij badge 8'):'Vanaf badge '+lock);return}
+   const cost=sell?Math.floor(price/2):price;
+   let actions=addElement(c,'div','','trade12');
+   for(let amount of [1,5]){
+    addButton(actions,(sell?'Verkoop ':'Koop ')+amount+' · '+cost*amount,()=>{
+     if(sell?stock[i]<amount:p.cash<cost*amount)return;
+     p.cash+=(sell?1:-1)*amount*cost;stock[i]+=(sell?-1:1)*amount;save();refreshMenu()
+    }).disabled=sell?qty<amount:p.cash<cost*amount
+   }
+  }else if(cat&&[0,1,2,3,7].includes(i))addButton(c,'Gebruik',()=>openMenu('Verzorgen',i)).disabled=!p.party.some(m=>canMed(prep(m),i))
+ })
+ }
+ if(!shown)addNote('Geen voorraad in deze categorie.')
+}
+function healPage(p,index){
+ setHeading(meds[index][0]+' × '+p.bag[index]);
+ for(const m of p.party){
+  prep(m);addMonsterRow(m,()=>{if(useMed(p,m,index)){save();goBack()}}).disabled=!p.bag[index]||!canMed(m,index)
+ }
 }
 
 // Regiokaart
@@ -3077,18 +3593,18 @@ function duelPage(p){
  addWide('Terug',closePanel)
 }
 function battlePage(){
- const b=battle,{p,trainer:t,ally,foe}=b;
+ const b=battle,{p,trainer:t,ally}=b;let foe=b.foe;inventory(p);b.turn??=0;
  prep(ally);prep(foe);b.states??=new Map();
  function state(m){if(!b.states.has(m))b.states.set(m,{});return b.states.get(m)}
  const tags={poison:'Gif',burn:'Brand',sleep:'Slaap',stun:'Verdoofd',weak:'Zwak',boost:'Sterk',guard:'Blok',wall:'Muur',evade:'Ontwijk'};
  setHeading(t?t.c.name+' · '+(b.pos+1)+'/'+t.team.length:'Wild duel');
  const field=addElement(panelBody,'div','','field pitch');
  function actor(m,own){
-  const e=species[m.id],c=showMonster(field,m.id,own,false,'fighter '+(own?'ally':'enemy'));
+  const e=species[m.id],c=recolor14(showMonster(field,m.id,own,false,'fighter '+(own?'ally':'enemy')),m);
   c.style.width=(e.group>=3?46:e.group===2?41:34+e.stage*4)+'%';
   if(!m.hp)c.style.opacity=.34;
   const card=addElement(field,'div','','miniStats '+(own?'friend':'rival'));
-  addElement(card,'b',e.name+' · Lv.'+m.level);
+  addElement(card,'b',monLabel(m)+' · Lv.'+m.level);addElement(card,'br');addElement(card,'em',e.kind.join(' / '));
   const hp=addElement(card,'div','HP '+m.hp+'/'+m.max);
   const bar=addElement(card,'div','','meter');bar.style.setProperty('--val',100*m.hp/m.max+'%');bar.style.setProperty('--ink',m.hp/m.max<.25?'#fc6954':m.hp/m.max<.5?'#ffbf43':'#48dda0');
   if(own){addElement(card,'div',m.level===100?'MAX':'XP '+m.xp+'/'+xpGoal(m));const xp=addElement(card,'div','','meter xp');xp.style.setProperty('--val',(m.level===100?100:100*m.xp/xpGoal(m))+'%')}
@@ -3099,16 +3615,21 @@ function battlePage(){
  if(b.ended){log.style.height='auto';log.style.minHeight='62px'}else log.scrollTop=log.scrollHeight;
  if(b.ended)return addWide('Verder',closePanel,'primary');
  function end(msg){b.msg+= ' '+msg;b.ended=true;save();refreshMenu()}
- const name=m=>species[m.id].name;
+ const name=monLabel;
  function tick(s,k){if(s[k]>0)s[k]--}
- function ail(m){let s=state(m);for(let k of ['poison','burn'])if(s[k]&&m.hp){
+ function ail(m){let s=state(m);
+ if(m.hp>0&&m.hp<m.max&&(m.perk===5||m.gear===7)){
+ const gain=Math.min(m.max-m.hp,Math.ceil(m.max*((m.perk===5?.04:0)+(m.gear===7?.05:0))));
+ m.hp+=gain;b.msg+=' '+name(m)+' +'+gain+' HP.'
+ }
+ for(let k of ['poison','burn'])if(s[k]&&m.hp){
   let loss=Math.min(m.hp,Math.ceil(m.max/(k==='poison'?10:14)));m.hp-=loss;tick(s,k);b.msg+=' '+name(m)+' −'+loss+' HP ('+tags[k]+').'
  }}
  function finishTurn(){
   if(!p.party.some(m=>m.hp>0))return end('Team uitgeput. Bezoek Isa.');
   if(!foe.hp){
    b.msg+=' '+name(foe)+' verslagen! '+award(p,b.ally,foe,t?1.42:1);
-   if(!t){p.cash+=8;return end('+8 munten.')}
+   if(!t){const reward=15+Math.floor(foe.level*.85);p.cash+=reward;return end('+'+reward+' munten.')}
    if(b.pos===t.team.length-1){
     const first=!p.wins.includes(t.zone+':'+t.key);
     if(!demo)winDuel(t);else t.msg='Oefenduel gewonnen!';
@@ -3127,21 +3648,27 @@ function battlePage(){
  async function castMove(from,to,m){
   const s=state(from),r=state(to),back=from===foe;
   if(s.sleep||s.stun){const k=s.sleep?'sleep':'stun';tick(s,k);b.msg+=' '+name(from)+' slaat over ('+tags[k]+').';return}
-  let dmg=0,miss=false,bonus='';
-  if(m.power){
-   let ratio=(species[from.id].stats[1]+from.level*2+30)/(species[to.id].stats[2]+to.level*2+30);
-   let mod=(m.id===signature(from)?1.15:1)*(s.boost?1.45:1)*(s.weak?.65:1);
-   if(m.effect==='break'){r.guard=r.wall=0}
-   if(r.evade){miss=true;r.evade=0}
-   else if(r.guard){mod*=.25;r.guard=0;bonus=' Geblokt.'}
-   else if(r.wall){mod*=.55;r.wall--;bonus=' Gedempt.'}
-   dmg=miss?0:Math.min(to.hp,Math.max(1,Math.round((6+from.level*.7)*m.power/42*ratio*mod)));
+  if(m.id>=0){if(!ppLeft(from,m))return;from.pp[m.id]=ppLeft(from,m)-1}
+  let dmg=0,miss=Math.random()*100>=m.accuracy+(from.perk===3?8:0),bonus='';
+  if(m.power&&!miss){
+   let mod=(s.boost?1.45:1)*(s.weak?.65:1);
+   if(r.evade){miss=true;r.evade=0;bonus=' Ontweken!'}
+   else{
+    if(m.effect==='break'){r.guard=r.wall=0}
+    if(r.guard){mod*=.25;r.guard=0;bonus=' Geblokt.'}
+    else if(r.wall){mod*=.55;r.wall--;bonus=' Gedempt.'}
+    if(Math.random()<(from.perk===4?.125:.0625)){mod*=1.5;bonus+=' Kritiek!'}
+    const eff=matchup(m.type,to);
+    if(eff!==1)bonus+=(eff>1?' Zeer effectief':' Weinig effect')+' ×'+eff+'.';
+    dmg=Math.min(to.hp,Math.max(1,Math.round(estimate12(m,from,to)*mod)));
+   }
   }
   tick(s,'weak');tick(s,'boost');
   log.textContent=name(from)+' · '+m.name;
-  await playFX(field,m.fx,back,dmg,'',false,m);
+  await playFX(field,m.fx,back,dmg,'',false,m.id===-1?techs[88]:m);
   to.hp-=dmg;
-  if(miss)bonus=' Ontweken!';
+  if(miss)bonus=bonus||' Gemist!';
+
   else if(Math.random()*100<m.chance){
    const k=m.effect;
    if(['heal','clean','drain'].includes(k)){
@@ -3149,52 +3676,140 @@ function battlePage(){
     from.hp+=n;bonus+=' +'+n+' HP.';if(k==='clean')s.poison=s.burn=s.weak=s.sleep=s.stun=0
    }else if(k==='recoil'){from.hp=Math.max(1,from.hp-Math.ceil(dmg*.2));bonus+=' Terugslag.'}
    else if(['guard','wall','boost','evade'].includes(k)){s[k]=['wall','boost'].includes(k)?3:1;bonus+=' '+labels[k]+'.'}
+   else if(k==='poison'&&to.perk===6||k==='burn'&&to.perk===8)bonus+=' Immuun!';
    else if(tags[k]&&to.hp){
     if((k==='stun'||k==='sleep')&&r.immune)bonus+=' Weerstaan.';
     else{r[k]=({poison:4,burn:3,weak:3})[k]||1;if(k==='sleep'||k==='stun')r.immune=3;bonus+=' '+tags[k]+'!'}
    }
   }
   tick(r,'immune');
-  b.msg+=' '+m.name+(dmg?' −'+dmg+' HP.':'.')+bonus;
+  b.msg+=' '+name(from)+' · '+m.name+(dmg?' −'+dmg+' HP.':'.')+bonus;
   log.textContent=b.msg;
   const card=field.querySelector(back?'.friend':'.rival');card.querySelector('div').textContent='HP '+to.hp+'/'+to.max;card.querySelector('.meter').style.setProperty('--val',100*to.hp/to.max+'%')
  }
- async function respond(){
-  if(foe.hp){
-   const pool=foe.known.map(i=>techs[i]),attack=pool.filter(m=>m.power).sort((a,b)=>b.power-a.power);
-   let move=attack[Math.floor(Math.random()*Math.min(3,attack.length))];
-   const options=pool.filter(m=>!m.power&&!state(foe)[m.effect]&&(!['heal','clean'].includes(m.effect)||foe.hp<foe.max*.5)&&!state(b.ally)[m.effect]);
-   if(options.length&&Math.random()<(t?.25:.14))move=options[Math.floor(Math.random()*options.length)];
-   await castMove(foe,b.ally,move)
+ function bestScore(a,d){
+  return Math.max(...available12(a).filter(m=>m.power).map(m=>estimate12(m,a,d)*m.accuracy/100))
+ }
+ function trainerSwitch(){
+  if(!t||b.turn<(b.lockUntil||0)||state(foe).sleep||state(foe).stun)return false;
+  const score=m=>bestScore(m,ally)/ally.max-bestScore(ally,m)/m.max;
+  const candidates=t.team.slice(b.pos+1).filter(m=>m.hp>0).sort((a,d)=>score(d)-score(a));
+  const next=candidates[0];
+  if(!next||score(next)-score(foe)<.32||bestScore(foe,ally)>=ally.hp||Math.random()>.72)return false;
+  const idx=t.team.indexOf(next);
+  t.team[idx]=foe;t.team[b.pos]=next;b.foe=next;b.lockUntil=b.turn+4;
+  addOnce(p.seen,next.id);b.msg=t.c.name+' wisselt naar '+name(next)+'.';
+  field.querySelector('.enemy').remove();field.querySelector('.rival').remove();actor(next,false);
+  field.prepend(field.querySelector('.enemy'));return true
+ }
+ function pickAI(){
+  let best=-1,chosen=null;
+  for(let m of available12(foe)){
+   let s=state(foe),r=state(b.ally),k=m.effect;
+   let score=estimate12(m,foe,b.ally)*m.accuracy/100;
+   if(!m.power){
+    let h=foe.hp/foe.max;
+    if(k==='heal'||k==='clean')score=h<.55?foe.max*.42:0;
+    else if(['guard','wall','boost','evade'].includes(k))score=s[k]||b.lastSupport?0:foe.max*.19;
+    else score=r[k]||b.lastSupport?0:b.ally.max*.24;
+   }else if(score>=b.ally.hp)score+=b.ally.max;
+   if(k==='drain'&&foe.hp<foe.max*.6)score*=1.25;
+   score*=.8+Math.random()*(t?.4:1.3);
+   if(score>best){chosen=m;best=score}
   }
-  ail(foe);ail(b.ally);finishTurn()
+  b.lastSupport=!chosen.power;return chosen
+ }
+ async function respond(m=null){
+  b.turn++;
+  if(m&&trainerSwitch()){
+   await castMove(ally,b.foe,m);ail(ally);ail(b.foe);
+   foe=b.foe
+  }else{
+   let ai=pickAI(),a=combatStats(b.ally)[4],d=combatStats(foe)[4];
+   const first=m&&(a>d||a===d&&Math.random()<.5);
+   if(first)await castMove(ally,foe,m);
+   if(foe.hp&&b.ally.hp)await castMove(foe,b.ally,ai);
+   if(!first&&m&&ally.hp&&foe.hp)await castMove(ally,foe,m);
+   ail(foe);ail(b.ally)
+  }
+  finishTurn()
  }
  const grid=addGrid();grid.classList.add('attacks');
- for(let i of ally.slots){
-  let m=techs[i],btn=addButton(grid,(i===signature(ally)?'★ ':'')+m.name,()=>combatTurn(async()=>{b.msg='';await castMove(ally,foe,m);await respond()}));
-  btn.style.setProperty('--element',typePalette[m.type][0]);addElement(btn,'small',detail(m))
+ const attacks=ally.slots.map(i=>techs[i]);
+ if(!attacks.some(m=>m.power&&ppLeft(ally,m)))attacks.push(fallback12);
+ for(const m of attacks){
+  let btn=addButton(grid,(m.id===signature(ally)?'★ ':'')+m.name,()=>combatTurn(async()=>{b.msg='';await respond(m)}));
+  btn.style.setProperty('--element',typePalette[m.type][0]);
+  const rate=matchup(m.type,foe);
+  let desc=addElement(btn,'small',m.type+' · '+(m.power?(m.phys?'Fys. ':'Spec. ')+m.power+' ×'+rate:labels[m.effect]));
+  if(m.power&&rate!==1)desc.style.color=rate>1?'#126442':'#993930';
+  addElement(btn,'small',(m.id<0?'∞':ppLeft(ally,m)+'/'+m.pp)+' PP · '+Math.min(100,m.accuracy+(ally.perk===3?8:0))+'%');
+  btn.disabled=m.id>=0&&!ppLeft(ally,m)
  }
- const actions=addGrid(t?2:3);actions.classList.add('maneuver');
- addButton(actions,'Wissel',()=>{list.hidden=!list.hidden;if(!list.hidden)list.scrollIntoView({block:'nearest'})});
- if(!t)addButton(actions,'Vangen',()=>combatTurn(async()=>{
-  await playFX(field,'Vangen');
-  if(Math.random()<[0,.89,.73,.6,.51][species[foe.id].group]*(1-.86*foe.hp/foe.max)){
-   const gain=award(p,ally,foe,.7);addMonster(p,foe);b.msg=name(foe)+' gevangen!';return end(gain)
-  }
-  b.msg='Ontsnapt!';await respond()
- }),'sel');
+ const actions=addGrid(t?3:4);actions.classList.add('maneuver');
+ const drawer=addElement(panelBody,'div','','drawer12');drawer.hidden=true;
+ function menu(title){
+  drawer.hidden=false;drawer.replaceChildren();grid.hidden=true;grid.style.display='none';actions.style.display='none';
+  addButton(drawer,'‹ '+title+' · Terug',hide,'wide sel')
+ }
+ function hide(){drawer.hidden=true;grid.hidden=false;grid.style.display='';actions.style.display='';panelBody.scrollTop=0}
+ function ready(){drawer.hidden=true;panelBody.scrollTop=0}
+ addButton(actions,'Wissel',()=>{
+  menu('Team');
+  for(let mon of p.party)if(mon!==ally&&mon.hp)drawerMonster(drawer,mon,()=>combatTurn(async()=>{
+   ready();b.ally=mon;b.msg=name(mon)+' komt in actie.';prep(mon);field.querySelector('.ally').remove();field.querySelector('.friend').remove();actor(mon,true);await respond()
+  }))
+ }).disabled=!p.party.some(m=>m!==ally&&m.hp)
+ addButton(actions,'Tas',()=>{
+  menu('Items');
+  if(!p.bag.some(Boolean))addElement(drawer,'p','Geen items in je tas.');
+  meds.forEach(([title,,,desc],i)=>{
+   if(!p.bag[i])return;
+   const targets=p.party.filter(m=>(![4,5,6].includes(i)||m===ally)&&canMed(prep(m),i,state(m)));
+   const btn=addButton(drawer,title+' × '+p.bag[i],()=>{
+    menu(title);
+    for(let mon of targets)drawerMonster(drawer,mon,()=>combatTurn(async()=>{
+     if(!useMed(p,mon,i,state(mon)))return;
+     ready();save();b.msg=title+' gebruikt op '+name(mon)+'.';
+     field.querySelector('.ally').remove();field.querySelector('.friend').remove();actor(ally,true);
+     await respond()
+    }))
+   },'goodsBtn');addElement(btn,'small',desc);btn.disabled=!targets.length
+  })
+ });
+ if(!t)addButton(actions,'Vangen',()=>{
+  menu('Vangbal');
+  if(!p.balls.some(Boolean))addElement(drawer,'p','Geen vangballen. Otis verkoopt ze in de winkel.');
+  p.balls.forEach((qty,i)=>{
+   if(!qty)return;
+   const chance=odds12(b,i);
+   const btn=addButton(drawer,'',()=>combatTurn(async()=>{
+    if(!p.balls[i])return;
+    if(i===13&& !btn.dataset.sure){btn.dataset.sure='1';btn.lastChild.textContent='Eenmalig · tik nogmaals om te gooien';return}
+    ready();p.balls[i]--;save();const caught=Math.random()<chance;
+    log.textContent=capsules[i][0]+' gegooid!';
+    await throwBall(field,i,caught);
+    if(caught){
+     const gain=award(p,ally,foe,.7);foe.ball=i;foe.bond=i===11?70:20;
+     if(i===10){foe.hp=foe.max;foe.pp={}}
+     b.states.delete(foe);const dest=p.party.length<6?'team':'reserve';addMonster(p,foe);
+     b.msg=name(foe)+' gevangen met de '+capsules[i][0]+'! Naar je '+dest+'.';return end(gain)
+    }
+    b.msg='Ontsnapt!';await respond()
+   }),'goodsBtn goods12');
+   ballIcon(btn,i);let info=addElement(btn,'div',capsules[i][0]+' × '+qty+' · '+(chance*100).toLocaleString('nl-NL',{maximumFractionDigits:1})+'%');addElement(info,'small',capsules[i][3])
+  })
+ },'sel');
  addButton(actions,t?'Opgeven':'Vluchten',closePanel);
- const list=addElement(panelBody,'div');list.hidden=true;
- for(let mon of p.party)if(mon!==ally&&mon.hp)addButton(list,name(mon)+' · '+mon.hp+' HP',()=>combatTurn(async()=>{
-  b.ally=mon;b.msg=name(mon)+' komt in actie.';prep(mon);const c=field.querySelector('.ally');field.querySelector('.friend').remove();c.remove();actor(mon,true);await respond()
- }),'wide');
- actions.firstChild.disabled=!list.children.length
+ const help=addElement(panelBody,'details');addElement(help,'summary','Zetdetails en beurtvolgorde');
+ addElement(help,'p','Snelheid · '+name(ally)+' '+combatStats(ally)[4]+' / '+name(foe)+' '+combatStats(foe)[4]+'. Wissels, ballen en items kosten één beurt.');
+ for(let m of attacks)addElement(help,'small',m.name+' · '+detail(m));
 }
 
 // Testmenu
 let overrideHour = -1;
 let forcedWeather = '';
-const climates = ['Helder', 'Regen', 'Mist', 'Sneeuw', 'Zandstorm', 'Asregen', 'Zeenevel'];
+const climates = ['Helder','Onweer', 'Regen', 'Mist', 'Sneeuw', 'Zandstorm', 'Asregen', 'Zeenevel'];
 function devPage() {
   const visit = (id, y = 67) => {
     closePanel();
@@ -3610,11 +4225,12 @@ function winDuel(d) {
   d.msg = 'Gewonnen van ' + d.c.name + '!';
   if (!profile.wins.includes(id)) {
     profile.wins.push(id);
-    profile.cash += 40;
-    d.msg += ' Je krijgt 40 munten.';
+    const reward=90+5*d.team.at(-1).level+(d.key.startsWith('boss')?150:d.key.startsWith('elite')?300:0);
+    profile.cash+=reward;d.msg+=' Je krijgt '+reward+' munten.';
   }
   if (d.key === 'boss' + (profile.badges + 1) && d.zone === profile.badges + 1 && profile.solved.includes(d.zone)) {
     profile.badges++;
+    if(profile.badges===8){inventory(profile);d.msg+=' Je ontvangt de Eeuwigheidsbal!'}
     d.msg +=
       ' Badge ' +
       profile.badges +
@@ -4819,7 +5435,9 @@ function drawFollower(ox, oy, px, py, f) {
     b = Math.round(oy + 16 * (v + t * dy));
   const src = monsterArt(id, dy < 0, true, f === 1 ? 1 : 0);
   rect(a + 3, b + 13, 10, 2, '#192a3744');
-  ctx.drawImage(src, a, b - (f ? 1 : 0));
+  ctx.save();
+  if(!previewId&&p.party[0]?.rare)ctx.filter='hue-rotate(135deg)';
+  ctx.drawImage(src, a, b - (f ? 1 : 0));ctx.restore();
 }
 
 // Wegversperringen. t loopt van 0 naar 1 terwijl de versperring verdwijnt.
@@ -4957,6 +5575,8 @@ function draw(time) {
       playerY = step.v;
       step = null;
       updateLocation();
+      if(activeProfile().party.length&&profile.walked%40===0)friendship(activeProfile().party[0],1);
+      if(collect14(playerX,playerY))return;
       if(zone>=11&&roomIndex<0&&!demo){
         profile.searchSteps=(profile.searchSteps||0)+1;
         if(profile.searchSteps%95===15){
@@ -4995,6 +5615,7 @@ function draw(time) {
         drawTileDetails(t, ox + i * 16, oy + j * 16, i, j);
       }
     }
+    drawField14(ox,oy,time);
     houses.forEach(([u, v], k) => {
       const a = ox + 16 * u,
         b = oy + 16 * v;
@@ -5024,6 +5645,11 @@ function draw(time) {
   }
   drawFollower(ox, oy, px, py, f);
   drawPlayer(Math.round(ox + px * 16), Math.round(oy + py * 16), facing, profile.coat, f);
+  if(activeProfile().bike&&roomIndex<0&&!boat){
+   let x=Math.round(ox+px*16),y=Math.round(oy+py*16);
+   for(let j of [0,10]){rect(x+j,y+10,6,6,ink);rect(x+j+1,y+11,4,4,'#bfdac9');rect(x+j+2,y+12,2,2,ink)}
+   rect(x+3,y+11,10,2,'#de5236');rect(x+6,y+9,4,3,'#fec950')
+  }
   if (roomIndex < 0 && tiles[playerY][playerX] === 'h') {
     const a = ox + Math.round(px * 16),
       b = oy + Math.round(py * 16);
@@ -5053,10 +5679,11 @@ let weatherTimer;
 function localWeather(ms) {
   if (roomIndex >= 0) return 'Binnen';
   if (caveFor(zone)) return 'Grot';
-  if (!profile.weather) return 'Helder';
+
   if (forcedWeather) return forcedWeather;
   const cycle = Math.floor(ms / 120000);
   const roll = (cycle * 37 + theme * 19) % 100;
+  if([1,6,8,12].includes(routeNo(zone))&&roll<18)return 'Onweer';
   if (theme === 7) return 'Sneeuw';
   if (zone === 6 || zone === 21) return roll < 30 ? 'Zandstorm' : 'Helder';
   if (theme === 8) return roll < 62 ? 'Asregen' : 'Helder';
@@ -5072,8 +5699,8 @@ function skyFrame() {
     h = game.height,
     now = new Date(),
     ms = +now,
-    hr = overrideHour < 0 ? now.getHours() + now.getMinutes() / 60 : overrideHour;
-  const weather = localWeather(ms);
+    hr = clock14() + (overrideHour<0?now.getMinutes()/60:0);
+  const actual14=localWeather(ms), weather=!profile.weather&&roomIndex<0&&!caveFor(zone)?'Helder':actual14;
   let night = Math.min(1, Math.max(0, (Math.abs(hr - 12.5) - 5) / 3)),
     warm = Math.max(0, 1 - Math.abs(Math.abs(hr - 12.5) - 6.3) / 1.6);
   const msg =
@@ -5081,7 +5708,7 @@ function skyFrame() {
     ':' +
     String(Math.round(hr * 60) % 60).padStart(2, '0') +
     ' · ' +
-    weather +
+    actual14 +
     (forcedWeather || overrideHour >= 0 ? ' · DEV' : '');
   if ($('clock').textContent !== msg) $('clock').textContent = msg;
   skyCtx.clearRect(0, 0, w, h);
@@ -5114,6 +5741,9 @@ function skyFrame() {
     }
   }
   const tick = ms / 1000;
+  if(weather==='Onweer'&&tick%7<.55&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   skyCtx.strokeStyle='#c3f4ff';skyCtx.lineWidth=2;skyCtx.beginPath();skyCtx.moveTo(w*.68,0);skyCtx.lineTo(w*.54,h*.17);skyCtx.lineTo(w*.63,h*.16);skyCtx.lineTo(w*.5,h*.31);skyCtx.stroke()
+  }
   if (weather === 'Mist' || weather === 'Zeenevel') {
     veil('#c3e3ed22');
     for (let i = 0; i < 18; i++) {
@@ -5122,7 +5752,7 @@ function skyFrame() {
       F(a, b, 110, 11, '#e1faff23');
       F(a + 12, b - 4, 85, 19, '#e1faff1c');
     }
-  } else if (weather === 'Regen') veil('#223c622b');
+  } else if ((weather === 'Regen'||weather==='Onweer')) veil('#223c622b');
   else if (weather === 'Zandstorm') veil('#e29d4247');
   else if (weather === 'Asregen') veil('#57233526');
   else if (weather === 'Sneeuw') veil('#d0f4ff15');
@@ -5135,7 +5765,7 @@ function skyFrame() {
         v = (b + tick * 21 * s) % h,
         z = i % 3 ? 1 : 2;
       F(u, v, z, z, weather === 'Sneeuw' ? '#ffffffed' : i % 4 ? '#312638ab' : '#ffab60');
-    } else if (weather === 'Regen') {
+    } else if ((weather === 'Regen'||weather==='Onweer')) {
       const u = w - ((a + tick * 47 * s) % w),
         v = (b + tick * 167 * s) % h;
       F(u, v, 1, 3, '#dbf7ff99');
@@ -5199,7 +5829,7 @@ function useDoor(k) {
 }
 
 function startStep(u, v) {
-  step = { u, v, start: performance.now(), duration: running || profile.speed ? 90 : 165 };
+  step = { u, v, start: performance.now(), duration: activeProfile().bike&&roomIndex<0&&!boat?67:running || profile.speed ? 90 : 165 };
   stepCount++;
   profile.walked++;
 }
@@ -5248,11 +5878,11 @@ function interactInside(u, v) {
   if (u === 5 && v === 9) return useDoor(-1);
   if (roomIndex >= 3 && v === 4 && u >= 3 && u <= 7 && playerY === 5) {
     if (roomIndex === 3) return openMenu('Winkel');
-    p.party.forEach(mon => (mon.hp = mon.max));
+    p.party.forEach(mon => {mon.hp=mon.max;mon.pp={}});
     save();
     return showMessage(
       p.party.length
-        ? 'Isa · Je hele team is weer gezond!'
+        ? 'Isa · Alle HP en PP zijn hersteld!'
         : 'Isa · Welkom bij de verpleegpost. Neem straks je team mee voor verzorging.',
     );
   }
@@ -5281,6 +5911,7 @@ function interactInside(u, v) {
   }
 }
 function interactOutside(u, v) {
+  if(collect14(u,v))return;
   const block = roadblockAt(u, v);
   if (block) return meetRoadblock(block);
   const person = npcs.find(isAt(u, v));
@@ -5293,6 +5924,7 @@ function interactOutside(u, v) {
   const t = tiles[v]?.[u];
   if (t === 'G') return enterZone(...gates.find(isAt(u, v)).slice(2));
   if (t === 'D') return useDoor(doorAt(u, v));
+  if(t==='w'&&!boat&&pond14())return openMenu('Hengel');
   if (inHabitat()) return tryEncounter(true);
   const text = {
     M: boat
