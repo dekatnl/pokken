@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Lindeval" />
     <meta name="theme-color" content="#172e36" />
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="lindeval-icon.png" />
     <title>Lindeval • Avontureneditie 4.5</title>
     <style>
       :root {
@@ -683,7 +683,7 @@ canvas.proof34,canvas.hero32,canvas.cast16,.field canvas:not(.fx){image-renderin
       </section>
 <style>
 #launch32,#files32{position:absolute;inset:0;z-index:210;overflow-y:auto;overscroll-behavior:contain;color:#fff4d5;font:600 15px/1.45 system-ui;text-align:center;background:#103736;touch-action:pan-y}
-#launch32{background:linear-gradient(180deg,#0d3338 0%,#12414388 23%,#2460510c 41%,#123b36e8 66%,#092b32 89%),url('assets/menu.webp') center 20% / cover}
+#launch32{background:linear-gradient(180deg,#0d3338 0%,#12414388 23%,#2460510c 41%,#123b36e8 66%,#092b32 89%),url('lindeval-menu.webp') center 20% / cover}
 #launch32 article,#files32 article{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--top) + 22px) 6% calc(var(--bottom) + 12px);gap:12px}
 #launch32 article{justify-content:space-between}
 #launch32 h1{font:1000 min(16vw,11dvh)/1 Georgia;letter-spacing:-.07em;margin:.14em 0 .24em;color:#ffecaf;text-shadow:0 3px #bf732e,0 6px #143531,0 8px 18px #011b22;transform:rotate(-3deg)}
@@ -706,7 +706,7 @@ canvas.proof34,canvas.hero32,canvas.cast16,.field canvas:not(.fx){image-renderin
 @media(max-height:650px){#crew32{width:76%}#launch32 h1{font-size:48px}#launch32 article{gap:4px}}
 </style>
 <style>
-#launch32{background:linear-gradient(#03203399,transparent 36%,#09212426 53%,#051625d9 100%),url(assets/start.webp) center/cover}
+#launch32{background:linear-gradient(#03203399,transparent 36%,#09212426 53%,#051625d9 100%),url(lindeval-start.webp) center/cover}
 #launch32 h1{font-size:min(18vw,10vh);color:#fff2b0;-webkit-text-stroke:1px #70411f;letter-spacing:-.055em}
 #launch32 .subtitle,#launch32 small{text-shadow:0 2px 3px #142135,0 1px 5px #142135;color:#fff4cd}
 #launch32 .summary32{background:#092437cd;border-color:#ffc67996}
@@ -2647,7 +2647,7 @@ function tryEncounter(manual = false) {
 /* 8. Monstertekeningen ===================================================== */
 
 const book34=new Image()
-book34.src='assets/starters.webp'
+book34.src='lindeval-starters.webp'
 function ink34(c){
  const w=c.width,g=c.getContext('2d'),im=g.getImageData(0,0,w,w),p=im.data
  const tmp=document.createElement('canvas');tmp.width=tmp.height=w
@@ -2677,7 +2677,7 @@ function shade(c, n) {
 }
 
 const monsterAtlas = new Image();
-monsterAtlas.src='assets/monsters.webp';
+monsterAtlas.src='lindeval-monsters.webp';
 function monsterArt(id, back = false, mini = false, frame = 0) {if(mini)return fieldArt22(id,back?0:3,frame);
   const key = [id,back,mini].join();
   if (artCache.has(key)) return artCache.get(key);
@@ -3999,7 +3999,7 @@ function starterDetailPage(p, { id, post }) {
 
 // Wild duel
 const trainerArt=new Image();
-trainerArt.src='assets/trainers.webp';
+trainerArt.src='lindeval-trainers.webp';
 const rivals=[...cast.keys()].filter(k=>k.startsWith('route')).concat([...cast.keys()].filter(k=>k.startsWith('gym')), [...cast.keys()].filter(k=>k.startsWith('boss')), [...cast.keys()].filter(k=>/^(elite|veil)/.test(k)));
 function arena(d){
  const el=addElement(panelBody,'div','','field ring');
@@ -6991,8 +6991,8 @@ function expedition18(p){
  for(let s of expeditions18)addNote('R'+s[0]+' · '+s[1]+' · '+progress18(s)+'/3'+(t.caught.includes(s[0]+10)?' ✓':'')+'\n'+s[3]+' · '+s[4]);
 }
 
-const atlas20=new Image();atlas20.src='assets/aster.webp';
-const leaders20=new Image();leaders20.src='assets/leaders.webp';
+const atlas20=new Image();atlas20.src='lindeval-aster.webp';
+const leaders20=new Image();leaders20.src='lindeval-leaders.webp';
 for(const p of [profile])p.v20??={egg:null,born:0,seals:0,keys:[],ending:false};
 function advanceEgg20(p){
  const egg=p.v20.egg;
@@ -7156,7 +7156,7 @@ zoneThemes.push(1,4,8,7);
  const id=201+i,k=i>>1,kind=t.split('/'),stage=i<6?i%2:0,base=i===7?105:stage||i===6?80:50;
  species.push({id,name,root:id-stage,kind,stage,group:i===7?4:i===6?2:1,body:'ram',area:'Aster · '+islands20[k][0],route:25+k,level:i===7?94:72+k*4,lore,next:0,height:Math.round(base/4.5)/10,weight:base,stats:[base+12,base+(k===2?24:7),base+(k===0?19:3),base+(k===3?19:5)],moves:kind.map(t=>typePalette[t][2])})
 });
-const atlas35=new Image();atlas35.src='assets/dragons.webp'
+const atlas35=new Image();atlas35.src='lindeval-dragons.webp'
 const lines35=`2 draak Gras/Draak 6cba54/ffd24a Kiemwyrm Loofwiek Esdorion|Vangt zonlicht in de nerven van zijn vleugels.|Draait pirouettes tussen de esdoorns.|Elke herfst plant hij een heel bos met één vleugelslag.
 1 beer Insect/Normaal eca73b/fff1c1 Zoemwelp Raatbeer Honingrom|Slaapt in een lege honingraat.|Zijn vleugels zoemen als een kleine motor.|De honing in zijn poten blijft een winter lang warm.
 5 hagedis Water/Vecht 5fb9e6/ff87a4 Plonsolotl Kieuwrik Ronolotl|Voelt rimpels met zijn roze kieuwen.|Oefent zijn slagen met een rietstengel.|Splijt een stroomversnelling met zijn vinblad.
@@ -8580,7 +8580,7 @@ function air40(el,k,dark,weather){
 }
 
 profile.motion40??=true;profile.light29??=true;const battleCache29=new Map();
-const scenes45=["assets/ocean.webp", "assets/marsh.webp", "assets/stars.webp", "assets/temple.webp", "assets/valley.webp", "assets/forest.webp", "assets/beach.webp", "assets/cave.webp", "assets/snow.webp", "assets/desert.webp", "assets/volcano.webp", "assets/arena.webp", "assets/peaks.webp"];
+const scenes45=["lindeval-ocean.webp", "lindeval-marsh.webp", "lindeval-stars.webp", "lindeval-temple.webp", "lindeval-valley.webp", "lindeval-forest.webp", "lindeval-beach.webp", "lindeval-cave.webp", "lindeval-snow.webp", "lindeval-desert.webp", "lindeval-volcano.webp", "lindeval-arena.webp", "lindeval-peaks.webp"];
 function backdrop29(el,b){
  const tower=b.trainer?.floor25,ruin=b.temple28!=null,deep=b.foe.origin?.startsWith('Duik bij '),water=boat||b.foe.origin?.includes('Hengel'),cave=!!caveFor(zone)||inside18()&&'LV'.includes(site18()[8]);
  const kind=b.trainer?.cup43?'gym':tower?'tower':ruin?'temple':deep?'deep':water?'sea':roomIndex===1?'gym':theme===8?'fire':theme===7?'snow':cave?'cave':theme===6?'dune':[4,5,10].includes(theme)?'sea':theme===3?'marsh':theme===2?'rock':theme===9?'stars':theme===11?'cave':'forest';
@@ -8794,7 +8794,7 @@ function cozy36(w,h,id,c,gym,mid,rw,ry,rh){
 
 const art44=new Image()
 art44.onload=()=>{tag='';requestDraw()}
-art44.src='assets/world.webp'
+art44.src='lindeval-world.webp'
 const sizes44=[[240,236],[240,233],[240,220],[240,228],[240,208],[240,237],[240,222],[240,213],[240,237],[240,227],[210,250],[231,250],[240,218],[240,214],[240,231],[240,219],[240,219],[240,217],[240,223],[240,208],[240,223],[240,223],[240,217],[240,208],[135,142],[135,181],[135,138],[135,143],[135,128],[135,183],[135,146],[135,132],[135,125],[135,134],[135,125],[135,129],[135,185],[135,174],[135,89],[135,118],[135,117],[135,127],[135,142],[135,110],[135,132],[135,109],[135,134],[135,135]]
 function sprite44(id,x,y,w,h,flip=false){
  let [sw,sh]=sizes44[id]
@@ -9112,7 +9112,7 @@ function furnishing(x,y,t,k,c){
  }
  g.restore()
 }
-const floor45=load45(new Image(),'assets/floors.webp')
+const floor45=load45(new Image(),'lindeval-floors.webp')
 function floorArt45(w,h,id,c,gym,mid,rw,ry,rh){
  if(!floor45.naturalWidth)return
  g.save();g.imageSmoothingEnabled=true
@@ -9142,8 +9142,8 @@ function floorArt45(w,h,id,c,gym,mid,rw,ry,rh){
 }
 const furniture45=new Image(), wall45=new Image(),fsize45=[[126,165],[150,163],[92,165],[138,165],[107,165],[101,165],[150,147],[150,154],[147,165],[149,165],[150,161],[120,165],[99,165],[148,165],[133,165],[117,165]], scenery45=new Map()
 function load45(img,src){img.onload=()=>{tag='';requestDraw()};img.src=src;return img}
-load45(furniture45,'assets/furniture.webp')
-load45(wall45,'assets/walls.webp')
+load45(furniture45,'lindeval-furniture.webp')
+load45(wall45,'lindeval-walls.webp')
 function emblem45(cv,i){
  let c=cv.getContext('2d')
  if(i===-1||i===-3){let m=i===-1?profile.party[0]?.id||1:7;c.drawImage(monsterArt(m),0,0,96,96);return}
