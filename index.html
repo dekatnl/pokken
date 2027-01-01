@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Lindeval" />
     <meta name="theme-color" content="#172e36" />
     <link rel="apple-touch-icon" sizes="180x180" href="lindeval-icon.png" />
-    <title>Lindeval • Avontureneditie 4.5</title>
+    <title>Lindeval • Lindedorp 5.0</title>
     <style>
       :root {
         --ink: #20363a;
@@ -801,8 +801,9 @@ canvas.proof34,canvas.hero32,canvas.cast16,.field canvas:not(.fx){image-renderin
 <div class="dock32">
 <div id="summary32" class="summary32"></div>
 <button id="play32" class="sun32">Nieuw avontuur</button>
-<button id="manage32">Spelgegevens</button>
-<small>Avontureneditie · 4.5</small>
+<button id="tour50">Lindedorp verkennen · zonder opslaan</button>
+<button id="manage32" >Spelgegevens</button>
+<small>Lindedorp · 5.0 proefversie</small>
 </div>
 </article>
 </section>
@@ -1094,6 +1095,16 @@ function addGate(a, b, id, u, v) {
 function addSign(a, b, msg) {
   tiles[b][a] = 's';
   signs.push([a,b,msg]);
+}
+
+function layout50(){
+ const layouts=[
+ [4,5,'12t 22t 32K 42K 52K 62K 72K 82K 92P 13t 14P 15P 16P 17P 18d8 84t 94t 85t 95t 96t 98C 38P 78P'],
+ [5,3,'12S 22K 32C 42S 52S 62S 72K 82d7 92d7 13S 14S 15S 16K 17K 18K 24S 25S 26S 93d7 94t 95t 96t 86t 85t 97P 98P 38P 78P'],
+ [4,5,'12t 22t 32K 42K 52K 62K 72K 82K 92K 13t 23t 33P 83K 93K 94K 15B 16B 17B 18B 25B 26B 27B 28B 36C 37t 38P 75t 85t 95P 76t 86t 96t 77t 87t 97t 98P 78P'],
+ [5,3,'12P 22K 32K 42K 52K 62K 72K 82K 92K 13K 23K 33t 43t 63t 73t 83K 93K 14d8 15d8 16d8 17d8 18d8 94K 95d8 96d8 97d8 98d8 38P 78P'],
+ [6,3,'12K 22K 32C 42K 52K 62K 72K 82P 92P 13B 23B 33K 43t 53t 73t 83t 93K 14B 24B 15B 25B 16B 26B 17B 27B 18B 28B 94K 95K 96K 97K 98K 38P 78P']]
+ rooms=rooms.map((r,i)=>[layouts[i][0],layouts[i][1],r[2],layouts[i][2].split(' ').map(s=>[+s[0],+s[1],s.slice(2)])])
 }
 
 function buildHometown() {
@@ -1589,7 +1600,7 @@ function buildZone(id) {path21=null;stand43=null;field14=null;
     buildHometown();
     furnishRooms();
   } else if (id <= 10) buildVillage(id);
-  else buildRoute(id);dress36();
+  else buildRoute(id);dress36();if(id===0)layout50();
   market43();if(inside18())build18();else {makeField14();build21()}
 }
 
@@ -1810,16 +1821,18 @@ const profile = newProfile();
 let saved=true,playing32=false,has32=false
 const oldKey32=SAVE_KEY+'-previous'
 
+const tour50=location.hash==='#lindedorp'
+function leave50(){history.replaceState(null,'',location.pathname+location.search);location.reload()}
 let wiping = false;
 try {
-  const current=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')
+  const current=!tour50&&JSON.parse(localStorage.getItem(SAVE_KEY)||'null')
   if(current&&Array.isArray(current.party)&&Array.isArray(current.box)){Object.assign(profile,current);has32=!!(current.walked||current.starter||current.story16?.intro||current.savedAt32)}
 
 } catch {
   saved = false;
 }
 function save() {
-  if(wiping||!playing32)return;
+  if(tour50||wiping||!playing32)return;
   // Binnen bewaren we de plek voor de deur.
   const [x, y] = roomIndex < 0 ? [playerX, playerY] : [houses[roomIndex][0] + 2, houses[roomIndex][1] + 4];
   if (tiles.length) profile.place = { zone, x, y,layout31:true };
@@ -3348,7 +3361,14 @@ const menuPages = {Watervallen:secrets43,Grot:grot43,Feestkalender:fair43,Feest:
 
 function homePage(p,section){
  let tab=typeof section==='number'?section:0
- setHeading('Reismenu')
+ setHeading(tour50?'Lindedorp · proefversie':'Reismenu')
+ if(tour50){
+  addNote('Je verkent het dorp zonder op te slaan. Loop naar de deuren of druk op A. Kies hieronder een plek of tijdstip.')
+  let times=addGrid(3)
+  for(let [name,hr] of [['Dag',12],['Avond',18],['Nacht',22]])addButton(times,name,()=>{adjustHour50(hr);closePanel();world30.reset()})
+  for(let i of [2,0,1,3,4]){let [x,y,name]=houses[i];addWide(name,()=>{closePanel();enterZone(0,x+2,y+5)})}
+  addWide('Verder verkennen',closePanel,'primary');addWide('Naar beginscherm',leave50);return
+ }
  const strip=addElement(panelBody,'div','','strip45')
  let face=addElement(strip,'canvas');face.width=face.height=22
  const g=face.getContext('2d')
@@ -6427,7 +6447,7 @@ function interactInside(u, v) {
   const p = activeProfile();
   const room = rooms[roomIndex];
   if (u === 5 && v === 9) return useDoor(-1);
-  if ((roomIndex===3||roomIndex===4) && v === 4 && u >= 3 && u <= 7 && playerY === 5) {
+  if ((roomIndex===3||roomIndex===4) && v === (zone===0?3:4) && u >= 3 && u <= 7 && playerY === (zone===0?4:5)) {
     if (roomIndex === 3) return openMenu('Winkel');
     p.party.forEach(mon => {mon.hp=mon.max;mon.pp={}});
     save();
@@ -9157,6 +9177,38 @@ function emblem45(cv,i){
  let [w,h]=sizes44[i],f=92/max(w,h)
  c.drawImage(art44,i%6*256,floor(i/6)*256,w,h,48-w*f/2,48-h*f/2,w*f,h*f)
 }
+function room50(){
+ const w=land.width,h=land.height,size=round(D*10.4),l=round(w/2-size/2),top=round(h*.5-size*.56)
+ let id=roomIndex
+ R(0,0,w,h,'#101722')
+ if(soil50.naturalWidth){
+  g.save();g.globalAlpha=.38;g.drawImage(soil50,3,515,506,506,0,0,w,w);g.drawImage(soil50,3,515,506,506,0,h-w,w,w);g.restore()
+ }
+ shadow50(w/2,h*.50,w,h*.53,.92)
+ g.save();g.shadowBlur=30;g.shadowColor='#080a15';g.shadowOffsetY=9;R(l,top,size,size,'#23191e');g.restore()
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
+ g.drawImage(rooms50,id%2*512+4,floor(id/2)*512+4,504,504,l,top,size,size)
+ if(night14()&&profile.light29!==false)R(l,top,size,size,'#43204c20')
+ for(let [x,z,k] of rooms[id][3])if(k==='C'){
+  let a=X+x*D,b=Y+z*H;shadow50(a,b+9,20,7)
+  R(a-12,b-12,24,21,'#442d25',3);R(a-10,b-10,20,16,'#226473',2);text33(a,b+2,'PC','#ffefc0',10)
+ }
+ const title=houses[id][2],mid=w/2
+ R(mid-93,top-44,186,35,'#deb575',9);R(mid-91,top-42,182,31,'#1b3039',8);text33(mid,top-21,title,cream,17)
+ R(mid-20,top+size-5,40,22,'#1b3039',6);text33(mid,top+size+11,'▼','#ffda84',14)
+}
+function light50(t){
+ let prior=g;g=ctx
+ const size=round(D*10.4),l=round(game.width/2-size/2),top=round(game.height*.5-size*.56)
+ const [u,v]=[[.53,.32],[.51,.25],[.52,.32],[.24,.19],[.24,.22]][roomIndex]
+ let a=l+size*u,b=top+size*v
+ g.save();g.globalCompositeOperation='screen';g.globalAlpha=.48+.18*sin(t*.007)+.09*sin(t*.017)
+ glow36(a,b,size*.14)
+ if([0,2].includes(roomIndex))for(let j=0;j<7;j++){
+ let f=(j*.17+t*.00063)%1;O(a+10*sin(j*8+f*3),b-f*size*.05,1,1.7,'#ffb259')}
+ g.restore();g=prior
+}
+
 function roomSky45(){
  let id=[4,5,12,1,6,6,9,8,10,2,6][zone]??4
  if(!scenery45.has(id))scenery45.set(id,load45(new Image(),scenes45[id]))
@@ -9365,11 +9417,11 @@ function spring40(time){
    let n=houses.findIndex(q=>q[0]===x&&q[1]===z),[a,b]=camera(x+2,z+3)
    if(a< -90||a>W+90||b<0||b>J+250||n===1&&zone>0&&zone<10)continue
    if(n<5&&nite&&profile.light29!==false)for(let j of [-1,1])glow36(a+j*42,b-21,27+sin(t*2+j)*2)
-   if(![0,4,7,10].includes(lodge44(n)))continue;let h=n>=5?170:128
+   if(zone===0?n===1:![0,4,7,10].includes(lodge44(n)))continue;let h=zone===0?[151,163,165,148,151][n]:n>=5?170:128
    for(let j=0;j<6;j++){
     let f=(j/6+t*.32+n*.17)%1,r=3+9*f
     g.globalAlpha=(1-f)*.52
-    O(a+(n>=5?33:40)+f*(21+7*sin(t*1.5+f*7+x)),b+9-h-f*58,r,r*.75,nite?'#b8c2d6':'#fff9e7')
+    O(a+(zone===0?[52,0,51,53,49][n]:n>=5?33:40)+f*(21+7*sin(t*1.5+f*7+x)),b+9-h-f*58,r,r*.75,nite?'#b8c2d6':'#fff9e7')
    }g.globalAlpha=1
   }
   if(nite&&profile.light29!==false)for(let [x,z] of lamps40){let [a,b]=camera(x,z);if(visible(a,b))glow36(a,b-14,38+3*sin(t*3+x))}
@@ -9492,6 +9544,100 @@ function outside33(){
  houses.forEach(([x,z],i)=>{let a=cx+(x+2)*D,b=cy+(z+3)*H+10;if(a>-90&&b>-10&&a<W+90&&b<J+200){if(waters.length)mirror36(a,b,()=>home33(a,b,i));home33(a,b,i)}})
 }
 let texture431,textureZone431;
+const village50=load45(new Image(),'lv50-village.webp'),soil50=load45(new Image(),'lv50-land.webp'),rooms50=load45(new Image(),'lv50-rooms.webp')
+const size50=[[360,378],[360,380],[360,380],[360,384],[360,389],[245,244],[245,242],[245,279],[245,212]]
+function model50(i,x,y,w,h,flip=false){
+ let [a,b]=size50[i]
+ g.save();g.translate(round(x),round(y));if(flip)g.scale(-1,1)
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
+ g.drawImage(village50,i%3*480,floor(i/3)*480,a,b,-w/2,-h,w,h);g.restore()
+}
+function shadow50(x,y,w,h,alpha=.52){
+ g.save();g.translate(x,y);g.scale(w,h)
+ let v=g.createRadialGradient(0,0,0,0,0,1);v.addColorStop(0,'rgba(14,18,30,'+alpha+')');v.addColorStop(1,'#0b172100')
+ R(-1,-1,2,2,v);g.restore()
+}
+const mats50=[]
+function mat50(n){
+ if(!mats50[n]){
+  let a=document.createElement('canvas'),s=[247,153,475,258][n];a.width=a.height=s
+  let c=a.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(soil50,n%2*512+7,floor(n/2)*512+7,498,498,0,0,s,s)
+  let p=g.createPattern(a,'repeat');mats50[n]=p
+ }
+ let p=mats50[n];p.setTransform(new DOMMatrix().translate(cx,cy));return p
+}
+function town50(){
+ groves40=[];blooms40=[];perches40=[];lamps40=[];waters=[];mask36=new Path2D()
+ let W=land.width,J=land.height
+ const at=(x,y)=>tiles[y]?.[x]||'T'
+ const each=fn=>{for(let y=floor(-cy/H)-3;y<(J-cy)/H+7;y++)for(let x=floor(-cx/D)-4;x<(W-cx)/D+4;x++){
+ let a=cx+x*D,b=cy+y*H;fn(x,y,a,b,at(x,y),seed(x,y))}}
+ R(0,0,W,J,mat50(0))
+ let road=new Path2D(),woods=new Path2D()
+ each((x,y,a,b,k,r)=>{
+  if('psGD'.includes(k)&&k!=='s'){
+   road.moveTo(a+21,b);road.ellipse(a,b,20+3*r,18+3*r,0,0,TAU)
+   if('pG'.includes(at(x+1,y)))road.rect(a,b-17,D,34)
+   if('pG'.includes(at(x,y+1)))road.rect(a-18,b,36,H)
+  }
+  if(k==='T'&&(x<2||x>28||y<36||y>64))woods.rect(a-18,b-17,36,34)
+  if(k==='w'){mask36.moveTo(a+21,b);mask36.ellipse(a,b,21,19,0,0,TAU);waters.push([a,b,r,false])}
+ })
+ function fill(p,c,blur,shade){g.save();g.shadowBlur=blur;g.shadowColor=shade;g.fillStyle=c;g.fill(p);g.restore()}
+ fill(woods,mat50(2),22,'#1b281d');fill(woods,'#081d26aa',0,'transparent')
+ fill(road,mat50(1),11,'#664520');fill(road,'#ffc46022',0,'transparent')
+ if(waters.length){
+  mask36=new Path2D()
+  mask36.roundRect(cx+3.54*D,cy+57.48*H,7.92*D,4.05*H,17)
+  mask36.roundRect(cx+4.56*D,cy+56.5*H,5.9*D,6*H,15)
+  fill(mask36,mat50(3),9,'#301e11');fill(mask36,'#104e6750',0,'transparent')
+  g.save();g.clip(mask36);g.restore()
+ }
+ each((x,y,a,b,k,r)=>{
+  if(k==='T'&&[at(x-1,y),at(x+1,y),at(x,y+1),at(x,y-1)].some(t=>t!=='T')){
+   shadow50(a+13,b+10,59,24,.65);shadow50(a+4,b+10,28,10,.83)
+  }
+  if(k==='.'||k==='f'){
+   if(at(x,y-1)==='w'||at(x,y+1)==='w'||at(x-1,y)==='w'||at(x+1,y)==='w'){
+    for(let i=0;i<5;i++){let u=a+seed(x+i,y,8)*28-14,v=b+seed(x,y+i,7)*23-12
+    O(u,v,6,3,'#493827');O(u,v-1,5,3,i%2?'#9c8156':'#beac80')}
+    model50(8,a,b+9,28,18,r<.5)
+   }else if(k==='f'||r<.08){
+    model50(8,a,b+11,19+13*r,12+11*r,r>.5)
+    if(r<.18)blooms40.push([x,y,r])
+   }else if(r>.945)perches40.push([x,y,r])
+  }
+  if(k==='p'&&r<.038&&(rain36||r<.011)&&at(x,y-1)!=='D')pool36(a,b,r)
+ })
+ each((x,y,a,b,k,r)=>{
+  let v=floor(r*4)
+  if(k==='T'){
+   let inner=at(x-1,y)==='T'&&at(x+1,y)==='T'&&at(x,y+1)==='T'&&at(x,y-1)==='T'
+   if(inner&&(x+y)%3!==0)return
+   if(inner&&r<.44)return
+   let id=r<.17?6:r>.74?7:5,w=(id===7?48:68)+round(r*9),h=(id===7?92:71)+round(r*12)
+   if(at(x,y-1)!=='T'&&at(x,y+1)==='T'&&y<64){w*=.79;h*=.7}
+   if(at(x,y+1)==='T'&&at(x,y-1)==='T'&&!inner&&y%2===0)return
+   model50(id,a+round((r-.5)*8),b+15,round(w),round(h),v===1)
+  }
+  if(k==='s'||k==='F'||k==='M'){
+   shadow50(a+6,b+10,25,8)
+   sprite44(k==='s'?36:k==='F'?38:37,a,b+12,k==='F'?36:35,k==='F'?25:40)
+  }
+  if(k==='h')sprite44(41,a,b+11,37,29+v,v%2)
+  if(k==='G')text33(a,b+5,'◆',cream,17)
+ })
+ houses.forEach(([x,y],i)=>{
+  let a=cx+(x+2)*D,b=cy+(y+3)*H+11
+  let w=176,h=[151,163,165,148,151][i]
+  if(a< -125||a>W+125||b<0||b>J+200)return
+  shadow50(a+21,b-26,123,60,.75);shadow50(a,b,102,17,.94)
+  for(let j of [-1,1]){model50(8,a+j*77,b+2,46,34,j===1)}
+  model50(i,a,b+1,w,h)
+  for(let j of [-1,1])model50(8,a+j*59,b+6,30,18,j<0)
+ })
+}
+
 function prepare(){
  rain36=profile.weather&&['Regen','Onweer'].includes(localWeather(Date.now()))
  const inside=roomIndex>=0,margin=inside?0:160,name=[game.width,game.height,zone,roomIndex,theme,path21?.st.open,path21?.st.bridge,profile.solved.includes(zone),night14(),rain36,motion40()].join()
@@ -9500,7 +9646,8 @@ function prepare(){
  if(!land)land=document.createElement('canvas')
  land.width=game.width+2*margin;land.height=game.height+2*margin
  g=land.getContext('2d')
- if(inside){waters=[];inside33()}else outside33()
+ if(zone===0&&!inside18()&&!inside&&soil50.naturalWidth&&village50.naturalWidth){town50();return}
+ if(inside){waters=[];if(zone===0&&rooms50.naturalWidth){room50();return}inside33()}else outside33()
  if(!texture431||textureZone431!==zone){
   let paper=document.createElement('canvas');paper.width=paper.height=320
   const grain=paper.getContext('2d')
@@ -9584,10 +9731,11 @@ function render(time){
  const W=game.width,J=game.height,P=activeProfile(),inside=roomIndex>=0
  D=inside?min(56,floor(W/10.3)):32;H=inside?min(D+3,floor((J*.50-169)/(isGym()?6.5:3.5)),55):28;H=max(24,H)
  X=round(W/2-D*(inside?5:px));Y=round(J*(inside?(isGym()?.54:.51):.51)-H*(inside?(isGym()?7:5):py))
+ if(inside&&zone===0){D=floor(min(W,J*.68)/10.4);H=D*.78;X=round(W/2-5*D);Y=round(J*.50-H*5)}
  prepare()
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(land,X-cx,Y-cy);if(!inside&&motion40())spring40(time||performance.now())
  let list=[]
- function sprite(x,z,fn,n=inside?min(3,D/16):2){list.push({order:z,reflect:()=>reflect36(x,z,n,fn),fn:()=>icon(x,z,n,fn)})}
+ function sprite(x,z,fn,n=inside?min(3,D/16):2){list.push({x50:x,order:z,reflect:()=>reflect36(x,z,n,fn),fn:()=>icon(x,z,n,fn)})}
  function npc(x,z,key,alert=false,foot=0){sprite(x,z,()=>{
   drawCharacter(0,0,key)
   if(foot)rect(foot===1?4:9,15,3,2,ink)
@@ -9637,7 +9785,9 @@ function render(time){
   for(let o of list)o.reflect()
   ctx.restore();waves36(waterTime)
  }
+ if(zone===0){let prior=g;g=ctx;for(let e of list){let [a,b]=camera(e.x50,e.order);shadow50(a,b+H*.36,inside?24:17,inside?8:6,.88)}g=prior}
  for(let o of list)o.fn();mood44(time,inside)
+ if(inside&&zone===0&&profile.light29!==false)light50(motion40()?time:0)
  if(!inside){
   extras(time)
   if(guide31?.zone===zone){
@@ -9655,7 +9805,7 @@ function render(time){
   }
   for(let [x,z,name] of houses){
    let [a,b]=camera(x+2,z+3.26)
-   let i=houses.findIndex(q=>q[0]===x&&q[1]===z);if(hypot(px-x-2,py-z-4)<3.8)badge(a,b-(i===1?169:i>4?186:145),name)
+   let i=houses.findIndex(q=>q[0]===x&&q[1]===z);if(hypot(px-x-2,py-z-4)<3.8)badge(a,b-(zone===0?174:i===1?169:i>4?186:145),name)
   }
   for(let [x,z,d] of gates){if(hypot(px-x,py-z)<5.5)badge(...[camera(x,z)[0],camera(x,z)[1]-36],'◆ '+titleOf(d),'#ffdf83')}
  }
@@ -9707,7 +9857,7 @@ function move(time){
      facing=dir
      if(roomIndex<0){
       let t=tiles[z]?.[x],block=roadblockAt(x,z)
-      if(t==='G'){enterZone(...gates.find(isAt(x,z)).slice(2));return false}
+      if(t==='G'){if(tour50){showMessage('De proefroute eindigt hier. Kies op het beginscherm je gewone avontuur om verder te reizen.');return false}enterZone(...gates.find(isAt(x,z)).slice(2));return false}
       if(t==='D'&&dir===0){useDoor(doorAt(x,z));return false}
       if(block){meetRoadblock(block);return false}
      }else{
@@ -9737,7 +9887,7 @@ function nearby(){
  const check=d=>{
   const [u,v]=directions[d],x=playerX+u,z=playerY+v
   if(isGym())return x===5&&[14,2,5].includes(z)||gymSquads[zone].some(isAt(x,z))
-  if(roomIndex>=0)return x===5&&z===9||isAt(x,z)(rooms[roomIndex])||rooms[roomIndex][3].some(isAt(x,z))
+  if(roomIndex>=0)return x===5&&z===9||zone===0&&[3,4].includes(roomIndex)&&z===3&&x>=3&&x<=7||isAt(x,z)(rooms[roomIndex])||rooms[roomIndex][3].some(isAt(x,z))
   return fairNear43(x,z)||near43(x,z)||'DsG'.includes(tiles[z]?.[x])||roadblockAt(x,z)||npcs.some(isAt(x,z))||wild22.some(w=>!w.out&&w.x===x&&w.y===z)||field14?.tm?.some(o=>o.x===x&&o.y===z&&!activeProfile().tms.includes(o.id))
  }
  if(check(facing))return facing
@@ -9748,7 +9898,7 @@ function draw30(t){
  if(!panel.hidden)return
  render(t)
  if(active||clearing)requestDraw()
- else if(talk.hidden&&roomIndex<0)idleTimer=setTimeout(requestDraw,inMotion22?45:motion40()?66:waters.length?83:220)
+ else if(talk.hidden&&zone===0&&roomIndex>=0&&motion40()&&profile.light29!==false)idleTimer=setTimeout(requestDraw,90);else if(talk.hidden&&roomIndex<0)idleTimer=setTimeout(requestDraw,inMotion22?45:motion40()?66:waters.length?83:220)
 }
 function sky(){}
 return {emblem45,nearby,draw:draw30,clear,reset,key,drag,sky,camera,can,pos:()=>[px,py],render}
@@ -9762,7 +9912,7 @@ function label32(p){
 }
 function export32(){
  if(playing32)save()
- const data={game:'Lindeval',format:1,version:'4.5',exportedAt:new Date().toISOString(),profile}
+ const data={game:'Lindeval',format:1,version:'5.0',exportedAt:new Date().toISOString(),profile}
  const blob=new Blob([JSON.stringify(data)],{type:'application/json'})
  const a=document.createElement('a')
  a.href=URL.createObjectURL(blob);a.download='Lindeval-'+String(profile.id).replace(/\D/g,'')+'-'+data.exportedAt.slice(0,19).replaceAll(':','-')+'.json'
@@ -9797,7 +9947,7 @@ function valid32(d){
 const tools32=$('tools32')
 function notice32(text){return addElement(tools32,'div',text,'summary32')}
 function option32(label,fn,cls=''){return addButton(tools32,label,fn,cls)}
-function data32(msg=''){
+function data32(msg=''){if(tour50)return leave50();
  $('files32').hidden=false;tools32.replaceChildren()
  const exists=playing32||has32
  if(msg)notice32(msg)
@@ -9851,6 +10001,13 @@ $('play32').onclick=()=>{
 }
 setInterval(()=>{if(playing32&&panel.hidden&&talk.hidden&&!document.hidden)save()},20000)
 
+$('tour50').onclick=()=>{location.hash='lindedorp';location.reload()}
+if(tour50){
+ playing32=true;$('launch32').hidden=true
+ profile.starter=1;profile.party=[prep(createMonster(1,5))];profile.caught=[1];profile.seen=[1];profile.zoom30=400;profile.weather=false;profile.follow=true
+ adjustHour50(15);resize();applySettings();enterZone(0,7,55)
+}
+function adjustHour50(hr){profile.trip18.fast=false;profile.offset14=(hr-new Date().getHours()+24)%24}
 new ResizeObserver(resize).observe(game);
     </script>
   </body>
